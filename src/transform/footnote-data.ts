@@ -411,8 +411,11 @@ export function materializeFootnoteTokens(
     selectedTokens: Token[] = allTokens,
     insertionToken?: Token,
 ): Token[] {
-    if (!selectedTokens.every((token) => allTokens.includes(token))) {
-        throw new TypeError('Selection must retain actual source-token identities');
+    if (selectedTokens !== allTokens) {
+        const sourceTokens = new Set(allTokens);
+        if (!selectedTokens.every((token) => sourceTokens.has(token))) {
+            throw new TypeError('Selection must retain actual source-token identities');
+        }
     }
     const inheritBody = insertionToken !== undefined && isFootnoteBody(insertionToken);
     if (!hasFootnoteTokens(allTokens)) {

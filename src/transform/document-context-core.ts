@@ -250,6 +250,34 @@ function isCspList(value: unknown): value is Record<string, string[]>[] {
     );
 }
 
+function normalizeCspValue(value: unknown): unknown {
+    if (value === null || typeof value !== 'object' || isCspList(value)) {
+        return value;
+    }
+
+    // Legacy front matter can declare a single record or scalar sources.
+    const records: unknown[] = Array.isArray(value) ? value : [value];
+    const normalized = [];
+
+    for (const record of records) {
+        if (record === null || typeof record !== 'object') {
+            return value;
+        }
+
+        const prototype = Object.getPrototypeOf(record);
+        if (prototype !== Object.prototype && prototype !== null) {
+            return value;
+        }
+
+        const directives = Object.entries(record as Record<string, unknown>).map(
+            ([name, sources]) => [name, typeof sources === 'string' ? [sources] : sources],
+        );
+        normalized.push(Object.fromEntries(directives));
+    }
+
+    return isCspList(normalized) ? normalized : value;
+}
+
 function prepareMetaMerge(parent: ParserEnv, child: ParserEnv): Partial<DocumentMeta> {
     const updates: Partial<DocumentMeta> = {};
     const childAudiences = child.meta?.visibilityAudiences;
@@ -264,13 +292,15 @@ function prepareMetaMerge(parent: ParserEnv, child: ParserEnv): Partial<Document
         );
     }
     for (const key of ['script', 'style', 'csp'] as const) {
-        const values = child.meta?.[key];
+        const childValue = child.meta?.[key];
+        const values = key === 'csp' ? normalizeCspValue(childValue) : childValue;
         const valid = key === 'csp' ? isCspList : isStringList;
         // Unknown frontmatter shapes are child-local metadata, not resource lists.
         if (!valid(values) || !values.length) {
             continue;
         }
-        const previous = parent.meta?.[key];
+        const parentValue = parent.meta?.[key];
+        const previous = key === 'csp' ? normalizeCspValue(parentValue) : parentValue;
         if (previous !== undefined && !valid(previous)) {
             throw new TypeError(
                 `Cannot merge document meta.${key}: parent value is not a valid resource array`,
