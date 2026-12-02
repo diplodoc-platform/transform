@@ -541,6 +541,36 @@ describe('nested document contexts', () => {
         }
     });
 
+    test.each([
+        [
+            'parent singleton and child sequence',
+            '{img-src: parent.example}',
+            '[{img-src: child.example}]',
+        ],
+        [
+            'parent sequence and child singleton',
+            '[{img-src: parent.example}]',
+            '{img-src: child.example}',
+        ],
+    ])('merges legacy CSP resources with %s', (_description, parentCsp, childCsp) => {
+        const files = fixture({
+            'root.md': '',
+            'child.md': `---\ncsp: ${childCsp}\n---\nchild`,
+        });
+        try {
+            const md = parser({...files, plugins: [meta, includes], disableLiquid: true});
+            const input = `---\ncsp: ${parentCsp}\n---\n{% include [child](child.md) %}`;
+            const document = md.parseDocument(input);
+            expect(document.env.meta?.csp).toEqual([
+                {'img-src': ['parent.example']},
+                {'img-src': ['child.example']},
+            ]);
+            expect(md.compileDocument(document)).toContain('<p>child</p>');
+        } finally {
+            rmSync(files.root, {recursive: true, force: true});
+        }
+    });
+
     test('unknown resource-shaped frontmatter is preserved and collisions commit nothing', () => {
         let native!: MarkdownIt;
         const capture: MarkdownItPluginCb = (md) => {

@@ -91,6 +91,17 @@ function setup(payload: object) {
     };
 }
 
+it('accepts an original token subset and rejects tokens from an equivalent parse', () => {
+    const md = parser({disableLiquid: true});
+    const {tokens} = md.parseDocument('plain');
+    const selection = tokens.slice(0, 1);
+
+    expect(materializeFootnoteTokens(tokens, selection)).toBe(selection);
+    expect(() => materializeFootnoteTokens(tokens, md.parseDocument('plain').tokens)).toThrow(
+        'Selection must retain actual source-token identities',
+    );
+});
+
 describe.each(cases)('arbitrary metadata: %s', (_name, make) => {
     it('is an actual no-op without footnotes, including token identity', () => {
         const payload = make();
