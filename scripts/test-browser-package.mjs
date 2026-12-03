@@ -118,6 +118,26 @@ void [fromNode, toNode, fromMinimal, fromNodeDocument, toMinimal];
             inputs,
         };
     }
+    const withCode = buildSync({
+        absWorkingDir: consumerRoot,
+        stdin: {
+            contents: `
+                export {default as transform} from '@diplodoc/transform/browser/minimal';
+                export {default as code} from '@diplodoc/transform/plugins/code';
+            `,
+            resolveDir: consumerRoot,
+        },
+        bundle: true,
+        platform: 'browser',
+        format: 'esm',
+        write: false,
+        metafile: true,
+    });
+    const extraParsers = Object.keys(withCode.metafile.inputs).filter((input) =>
+        /(?:^|\/)lib\/markdown-it-runtime\.js$|(?:^|\/)node_modules\/markdown-it\//.test(input),
+    );
+    assert.deepEqual(extraParsers, [], 'The code plugin bundled an additional Markdown-it parser');
+
     writeFileSync(
         join(consumerRoot, 'browser-package-graphs.json'),
         JSON.stringify(report, null, 2),

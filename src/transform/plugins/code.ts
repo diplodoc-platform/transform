@@ -1,9 +1,6 @@
 /* eslint-disable max-len */
 
 import type {MarkdownItPluginCb} from './typings';
-import type {IDGenerator} from './pure-utils';
-
-import {escapeHtml} from '../markdown-it-utils';
 
 import {generateID as globalGenerateID} from './pure-utils';
 
@@ -105,18 +102,7 @@ function buildTermRegExp(
     return new RegExp(String.raw`\[([^\[\n]+)\](\(\*(${regTerms})\))`, 'g');
 }
 
-/**
- * @param title - Term title, already HTML-escaped.
- * @param termKey - Raw term key from the markdown source.
- * @param generateID - ID generator for the term title element.
- * @returns Term title markup with escaped attribute values.
- */
-function renderTerm(title: string, termKey: string, generateID: IDGenerator): string {
-    const key = escapeHtml(termKey);
-    const id = escapeHtml(generateID(termKey));
-
-    return `<i class="yfm yfm-term_title" term-key=":${key}" id="${id}">${title}</i>`;
-}
+type RenderTerm = (title: string, termKey: string) => string;
 
 const TERM_PLACEHOLDER_PREFIX = 'yfmterm';
 const TERM_PLACEHOLDER_END = 'z';
@@ -155,13 +141,13 @@ function encodeIndex(value: number): string {
  *
  * @param content - Raw fence content.
  * @param reg - Term reference pattern built from the defined term keys.
- * @param generateID - ID generator for the term title element.
+ * @param renderTerm - Renders a term from its raw Markdown title and key.
  * @returns Content with placeholders and the data needed to restore them.
  */
 function replaceTermsWithPlaceholders(
     content: string,
     reg: RegExp,
-    generateID: IDGenerator,
+    renderTerm: RenderTerm,
 ): {content: string} & TermPlaceholders {
     // Make sure the prefix never collides with something already in the code.
     let prefix = TERM_PLACEHOLDER_PREFIX;
@@ -175,7 +161,7 @@ function replaceTermsWithPlaceholders(
         reg,
         (_match: string, title: string, _p2: string, key: string) => {
             const placeholder = prefix + encodeIndex(placeholders.size) + TERM_PLACEHOLDER_END;
-            placeholders.set(placeholder, renderTerm(escapeHtml(title), key, generateID));
+            placeholders.set(placeholder, renderTerm(title, key));
             return placeholder;
         },
     );
@@ -253,14 +239,14 @@ function restoreTermPlaceholders(html: string, {prefix, placeholders}: TermPlace
  * replaces term references that are still intact in the rendered HTML.
  * @param str - Rendered HTML that can still contain term references.
  * @param reg - Existing term-reference expression.
- * @param generateID - Caller-owned term ID generator.
+ * @param renderTerm - Renders a term whose title is already HTML-escaped.
  * @returns Rendered HTML with remaining references replaced.
  */
-function termReplace(str: string, reg: RegExp, generateID: IDGenerator): string {
+function termReplace(str: string, reg: RegExp, renderTerm: RenderTerm): string {
     reg.lastIndex = 0;
 
     return str.replace(reg, (_match: string, title: string, _p2: string, key: string) =>
-        renderTerm(title, key, generateID),
+        renderTerm(title, key),
     );
 }
 
@@ -418,6 +404,12 @@ type CodeOptions = {
 const code: MarkdownItPluginCb<CodeOptions> = (md, opts) => {
     const lineWrapping = opts?.codeLineWrapping || false;
     const generateID = opts?.generateID ?? globalGenerateID;
+    const {escapeHtml} = md.utils;
+    const renderTerm: RenderTerm = (title, termKey) => {
+        const key = escapeHtml(termKey);
+        const id = escapeHtml(generateID(termKey));
+        return `<i class="yfm yfm-term_title" term-key=":${key}" id="${id}">${title}</i>`;
+    };
 
     const superCodeRenderer = md.renderer.rules.fence;
     md.renderer.rules.fence = function (tokens, idx, options, env, self) {
@@ -446,7 +438,9 @@ const code: MarkdownItPluginCb<CodeOptions> = (md, opts) => {
             ? buildTermRegExp((env as {terms: Record<string, string>}).terms, md.utils.escapeRE)
             : null;
         const termPlaceholders = termRE
-            ? replaceTermsWithPlaceholders(token.content, termRE, generateID)
+            ? replaceTermsWithPlaceholders(token.content, termRE, (title, key) =>
+                  renderTerm(escapeHtml(title), key),
+              )
             : null;
         if (termPlaceholders) {
             token.content = termPlaceholders.content;
@@ -498,7 +492,7 @@ const code: MarkdownItPluginCb<CodeOptions> = (md, opts) => {
 
         if (superCode && termRE && termPlaceholders) {
             superCode = restoreTermPlaceholders(superCode, termPlaceholders);
-            superCode = termReplace(superCode, termRE, generateID);
+            superCode = termReplace(superCode, termRE, renderTerm);
         }
 
         return wrapInFloatingContainer(superCode, idx, lineWrapping, shouldWrap);
