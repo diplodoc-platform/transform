@@ -32,10 +32,11 @@ export function highlighterTypeFixtures(legacy: HighlightJsLegacyApi) {
     createHighlightJsHighlighter(javascript);
     // @ts-expect-error Grammar callback parameters are inferred from the supplied API.
     createHighlightJsHighlighter(hljs, {languages: {custom: (_api: number) => ({})}});
-    // @ts-expect-error Legacy-only structural instances must identify a supported legacy version.
-    createHighlightJsHighlighter({
+    const unversionedLegacy = {
         getLanguage: () => true,
         highlight: (_language: string, _source: string, _ignore: boolean) => ({value: ''}),
-    });
+    };
+    // @ts-expect-error Legacy-only structural instances must identify a supported legacy version.
+    createHighlightJsHighlighter(unversionedLegacy);
     return {tokens, asynchronous, missingHtml, invalidClasses};
 }

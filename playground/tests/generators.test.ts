@@ -31,3 +31,10 @@ test('Markdown output preserves table attributes when rendered again', () => {
     assert.match(html, /class="[^"]*cell-align-center/);
     assert.match(html, /class="[^"]*cell-bg-red/);
 });
+
+test.each([
+    String.raw`\*literal\* &amp; [**link**](документ "title")`,
+    ['```md', '{% included (path) %}', 'body', '{% endincluded %}', '```'].join('\n'),
+])('Markdown output preserves source syntax: %s', (source) => {
+    assert.equal(generateMD(source), source);
+});
