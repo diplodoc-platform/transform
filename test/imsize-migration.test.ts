@@ -49,6 +49,22 @@ describe('YFM table code migration', () => {
 beforeEach(() => log.clear());
 
 describe('image dimension compatibility warnings', () => {
+    test('shows the source and replacement syntax with a documentation link', () => {
+        const logger = consumer();
+        const md = new MarkdownIt().use(imsize, {log: logger});
+
+        md.render('![a](a =100x200)', {path: 'guide.md'});
+
+        const [[warning]] = logger.warn.mock.calls;
+        expect(warning).toContain(`[DEPRECATED ${code}]`);
+        expect(warning).toContain('guide.md');
+        expect(warning).toContain(
+            'Change `![Alt](image.png =100x200)` to `![Alt](image.png){width=100 height=200}`.',
+        );
+        expect(warning).toContain('https://diplodoc.com/docs/en/syntax/media#images');
+        expect(warning).toContain('Removal: version 6.0.0.');
+    });
+
     test.each(['current', 'legacy'] as const)(
         'preserves %s output and warns once per path/document',
         (mode) => {
