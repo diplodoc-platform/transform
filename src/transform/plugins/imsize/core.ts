@@ -14,7 +14,7 @@ const legacyDimensions: DeprecationDescriptor = {
         'image attributes. Move the size out of the parentheses and add the attributes ' +
         'right after the closing parenthesis, with no space. ' +
         'Change `![Alt](image.png =100x200)` to `![Alt](image.png){width=100 height=200}`. ' +
-        'See <https://diplodoc.com/docs/en/syntax/media#images>',
+        'See the migration example at <https://diplodoc.com/docs/en/syntax/media#migrate-image-dimensions>',
     removal: {version: '6.0.0'},
 };
 
