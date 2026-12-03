@@ -61,7 +61,9 @@ describe('image dimension compatibility warnings', () => {
         expect(warning).toContain(
             'Change `![Alt](image.png =100x200)` to `![Alt](image.png){width=100 height=200}`.',
         );
-        expect(warning).toContain('https://diplodoc.com/docs/en/syntax/media#images');
+        expect(warning).toContain(
+            'https://diplodoc.com/docs/en/syntax/media#migrate-image-dimensions',
+        );
         expect(warning).toContain('Removal: version 6.0.0.');
     });
 
