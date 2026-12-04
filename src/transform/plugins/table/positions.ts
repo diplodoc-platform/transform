@@ -680,7 +680,7 @@ function parseInlineAttrs(state: StateBlock, iter: StateIterator, prefixLen: num
         return result;
     }
     for (const [key, values] of Object.entries(parsed.attrs)) {
-        result[key] = values[0];
+        result[key] = key === 'class' ? values.join(' ') : values[0];
     }
     iter.next(parsed.pos - iter.pos);
     return result;

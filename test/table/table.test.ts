@@ -133,6 +133,34 @@ describe('Table plugin', () => {
                 '</table>\n',
         );
     });
+    it('should render row attributes independently of table and cell attributes', () => {
+        const $ = load(
+            transformYfm(dd`
+                #|
+                |:{header-rows="1"}
+                ||:{.summary .accent #heading style="background-color: silver" data-header="false" onclick="ignored"} ::{halign="center"} Name | Quantity ||
+                ||:{class="total"} Total |::{valign="bottom"} One ||
+                || Other | Two ||
+                |# {.report}
+            `),
+        );
+
+        const header = $('thead > tr');
+        expect($('table').attr('class')).toBe('report');
+        expect(header.attr('class')).toBe('summary accent');
+        expect(header.attr('id')).toBe('heading');
+        expect(header.attr('style')).toMatch(/^background-color:\s*silver;?$/);
+        expect(header.attr('data-header')).toBe('true');
+        expect(header.attr('onclick')).toBeUndefined();
+        expect(header.children().first().attr('data-halign')).toBe('center');
+        expect(header.children().last().attr('data-halign')).toBeUndefined();
+
+        const body = $('tbody > tr');
+        expect(body.first().attr('class')).toBe('total');
+        expect(body.first().children().last().attr('data-valign')).toBe('bottom');
+        expect(body.last().attr('class')).toBeUndefined();
+    });
+
     it('should render table between paragraphs', () => {
         expect(
             transformYfm(

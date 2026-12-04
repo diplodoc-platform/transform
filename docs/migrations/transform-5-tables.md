@@ -17,6 +17,18 @@ provide your own renderer for either of those tokens, for `yfm_tr_open`,
 or override the renderer instance’s `renderToken` method, your renderer
 controls the sections and retains the previous single-body layout by default.
 
+## Row attributes
+
+Put row attributes immediately after the opening `||`. Transform applies
+`class`, `id`, and `style` to the generated `<tr>`. Use `halign` and `valign`
+on the cells to control their alignment.
+
+```markdown
+#|
+||:{class="summary"} ::{halign="center"} Total | 42 ||
+|#
+```
+
 ## Pipes inside inline code
 
 YFM tables now ignore cell separators inside recognized inline code by default:
