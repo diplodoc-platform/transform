@@ -5,9 +5,9 @@ import cut from '../plugins/cut';
 import tabs from '../plugins/tabs';
 import {resolvePluginConfiguration} from '../plugin-registry-core';
 import {createSanitizer} from '../sanitize-core';
+import {cssAdapter} from '../css/adapter';
 
 import {createBrowserApi} from './api';
-import {browserCss} from './css';
 import {log} from './diagnostics';
 import {createBrowserHost} from './host';
 import {resolveBrowserOptions} from './options';
@@ -17,7 +17,7 @@ const host = createBrowserHost(
     standardPlugins,
     (options) => resolvePluginConfiguration(options, standardPlugins),
     (html, options, additional, logger) =>
-        createSanitizer(browserCss, logger ?? log).sanitize(html, options, additional),
+        createSanitizer(cssAdapter, logger ?? log).sanitize(html, options, additional),
     {cut, tabs, notes: standardNotes},
 );
 const {transform, createParser} = createBrowserApi(

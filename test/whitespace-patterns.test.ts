@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import ts from 'typescript';
 
-import {browserCss} from '../src/transform/browser/css';
+import {cssAdapter} from '../src/transform/css/adapter';
 import {createIncludeRegExp} from '../src/transform/plugins/includes/syntax';
 import {sanitizeStyles} from '../src/transform/sanitize';
 import {createSanitizer, defaultOptions} from '../src/transform/sanitize-core';
@@ -95,7 +95,7 @@ describe('Whitespace pattern compatibility', () => {
         }
     });
 
-    const browser = createSanitizer(browserCss, {info: () => {}});
+    const browser = createSanitizer(cssAdapter, {info: () => {}});
     for (const [host, sanitize] of [
         ['node', sanitizeStyles],
         ['browser', browser.sanitizeStyles],

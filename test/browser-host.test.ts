@@ -11,7 +11,7 @@ import {createBrowserHost} from '../src/transform/browser/host';
 import {BrowserUnsupportedFeatureError} from '../src/transform/browser/errors';
 import meta from '../src/transform/plugins/meta';
 import {createSanitizer} from '../src/transform/sanitize-core';
-import {browserCss} from '../src/transform/browser/css';
+import {cssAdapter} from '../src/transform/css/adapter';
 import {createBrowserReporter, log} from '../src/transform/browser/diagnostics';
 import {
     createDocumentEnv,
@@ -20,7 +20,7 @@ import {
     replayDocumentFragment,
 } from '../src/transform/browser/document';
 
-const browserSanitize = createSanitizer(browserCss, log).sanitize;
+const browserSanitize = createSanitizer(cssAdapter, log).sanitize;
 
 beforeEach(() => {
     log.clear();
@@ -46,7 +46,7 @@ test.each([
 
 test('browser CSS graph uses the real parser and identity compiler without Node branches', () => {
     const result = buildSync({
-        entryPoints: ['src/transform/browser/css.ts'],
+        entryPoints: ['src/transform/css/adapter.ts'],
         platform: 'browser',
         bundle: true,
         format: 'esm',

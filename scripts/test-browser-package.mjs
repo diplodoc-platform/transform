@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {copyFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {runInNewContext} from 'node:vm';
 
 /**
  * Verify real installed browser declarations and closed ordinary bundler graphs.
@@ -108,7 +109,7 @@ void [fromNode, toNode, fromMinimal, fromNodeDocument, toMinimal];
             );
         assert.ok(sources.length, `Missing browser source map for ${entry}`);
         const sanitizerImplementation =
-            /(?:sanitize-core\.ts|browser\/css\.ts|node_modules\/(?:sanitize-html|cssfilter|cheerio|css)\/)/;
+            /(?:sanitize-core\.ts|css\/adapter\.ts|node_modules\/(?:sanitize-html|cssfilter|cheerio|css)\/)/;
         assert.equal(
             sources.some((source) => sanitizerImplementation.test(source)),
             entry === 'portable',
@@ -118,6 +119,34 @@ void [fromNode, toNode, fromMinimal, fromNodeDocument, toMinimal];
             inputs,
         };
     }
+    const sanitizer = buildSync({
+        absWorkingDir: consumerRoot,
+        stdin: {
+            contents: "export {sanitize, sanitizeStyles} from '@diplodoc/transform/sanitize';",
+            resolveDir: consumerRoot,
+        },
+        bundle: true,
+        platform: 'browser',
+        format: 'iife',
+        globalName: 'sanitizer',
+        write: false,
+    });
+    const {sanitize, sanitizeStyles} = runInNewContext(
+        sanitizer.outputFiles[0].text + '\nsanitizer',
+        {
+            atob,
+            TextDecoder,
+            URL,
+        },
+    );
+    assert.equal(sanitize('<form><b>Text</b></form>'), '<b>Text</b>');
+    assert.equal(
+        sanitizeStyles('<style>p { color: red; display: block }</style>', {
+            cssWhiteList: {color: true},
+        }),
+        '<style>p {\n  color: red;\n}</style>',
+    );
+
     const withCode = buildSync({
         absWorkingDir: consumerRoot,
         stdin: {
