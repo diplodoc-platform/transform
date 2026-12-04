@@ -82,6 +82,7 @@ const VALID_ALIGN_VALUES: ReadonlySet<string> = new Set([
 ]);
 const VALID_HALIGN_VALUES: ReadonlySet<string> = new Set(['start', 'center', 'end']);
 const VALID_VALIGN_VALUES: ReadonlySet<string> = new Set(['top', 'center', 'bottom']);
+const ROW_HTML_ATTRIBUTES = ['class', 'id', 'style'] as const;
 
 function applyTableAttributes(
     token: Token,
@@ -118,6 +119,15 @@ function parseHeaderRows(rawAttrs: TableAttrs, log?: Logger): number | null {
         return null;
     }
     return parsed;
+}
+
+function applyRowAttrs(token: Token, rawAttrs: TableAttrs): void {
+    for (const attribute of ROW_HTML_ATTRIBUTES) {
+        const value = rawAttrs[attribute];
+        if (value !== undefined) {
+            token.attrSet(attribute, value);
+        }
+    }
 }
 
 function applyCellAttrs(token: Token, rawAttrs: TableAttrs, log?: Logger): void {
@@ -400,6 +410,7 @@ export function createTablePlugin(createReporter: (options: TableContext) => Dep
                 token.map = [rowLineStarts, rowLineEnds];
                 token.meta = token.meta || {};
                 token.meta.rawAttrs = rowRawAttrs;
+                applyRowAttrs(token, rowRawAttrs);
                 if (isHeaderRow) {
                     token.attrSet('data-header', 'true');
                 }
