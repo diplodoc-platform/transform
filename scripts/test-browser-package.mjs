@@ -133,11 +133,16 @@ void [fromNode, toNode, fromMinimal, fromNodeDocument, toMinimal];
         write: false,
         metafile: true,
     });
-    const extraParsers = Object.keys(withCode.metafile.inputs).filter((input) =>
+    const withCodeInputs = Object.keys(withCode.metafile.inputs);
+    const extraParsers = withCodeInputs.filter((input) =>
         /(?:^|\/)lib\/markdown-it-runtime\.js$|(?:^|\/)node_modules\/markdown-it\//.test(input),
     );
     assert.deepEqual(extraParsers, [], 'The code plugin bundled an additional Markdown-it parser');
 
+    report['browser/minimal + plugins/code'] = {
+        bytes: withCode.outputFiles[0].contents.length,
+        inputs: withCodeInputs,
+    };
     writeFileSync(
         join(consumerRoot, 'browser-package-graphs.json'),
         JSON.stringify(report, null, 2),

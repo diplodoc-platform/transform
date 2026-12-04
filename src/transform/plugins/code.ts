@@ -405,10 +405,10 @@ const code: MarkdownItPluginCb<CodeOptions> = (md, opts) => {
     const lineWrapping = opts?.codeLineWrapping || false;
     const generateID = opts?.generateID ?? globalGenerateID;
     const {escapeHtml} = md.utils;
-    const renderTerm: RenderTerm = (title, termKey) => {
+    const renderTerm: RenderTerm = (escapedTitle, termKey) => {
         const key = escapeHtml(termKey);
         const id = escapeHtml(generateID(termKey));
-        return `<i class="yfm yfm-term_title" term-key=":${key}" id="${id}">${title}</i>`;
+        return `<i class="yfm yfm-term_title" term-key=":${key}" id="${id}">${escapedTitle}</i>`;
     };
 
     const superCodeRenderer = md.renderer.rules.fence;
