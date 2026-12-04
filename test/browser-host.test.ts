@@ -11,6 +11,7 @@ import {createBrowserHost} from '../src/transform/browser/host';
 import {BrowserUnsupportedFeatureError} from '../src/transform/browser/errors';
 import meta from '../src/transform/plugins/meta';
 import {createSanitizer} from '../src/transform/sanitize-core';
+import {browserCss} from '../src/transform/browser/css';
 import {cssAdapter} from '../src/transform/css/adapter';
 import {createBrowserReporter, log} from '../src/transform/browser/diagnostics';
 import {
@@ -42,6 +43,10 @@ test.each([
     const result = browserSanitize(html, {...defaultOptions});
     expect(nodeLog.isEmpty()).toBe(true);
     expect(result).toBe(nodeSanitize(html, {...defaultOptions}));
+});
+
+test('should export the shared CSS adapter from the old browserCss path', () => {
+    expect(browserCss).toBe(cssAdapter);
 });
 
 test('browser CSS graph uses the real parser and identity compiler without Node branches', () => {

@@ -130,15 +130,26 @@ void [fromNode, toNode, fromMinimal, fromNodeDocument, toMinimal];
         format: 'iife',
         globalName: 'sanitizer',
         write: false,
+        metafile: true,
     });
-    const {sanitize, sanitizeStyles} = runInNewContext(
-        sanitizer.outputFiles[0].text + '\nsanitizer',
-        {
-            atob,
-            TextDecoder,
-            URL,
-        },
+    assert.deepEqual(
+        Object.values(sanitizer.metafile.outputs).flatMap(({imports}) => imports),
+        [],
     );
+    const [bundle] = sanitizer.outputFiles;
+    assert.doesNotMatch(
+        bundle.text,
+        /(?:require|import)\(\s*["'](?:node:|(?:fs|path|url)(?:["']|\/))/,
+    );
+    report.sanitize = {
+        bytes: bundle.contents.length,
+        inputs: Object.keys(sanitizer.metafile.inputs),
+    };
+    const {sanitize, sanitizeStyles} = runInNewContext(bundle.text + '\nsanitizer', {
+        atob,
+        TextDecoder,
+        URL,
+    });
     assert.equal(sanitize('<form><b>Text</b></form>'), '<b>Text</b>');
     assert.equal(
         sanitizeStyles('<style>p { color: red; display: block }</style>', {
