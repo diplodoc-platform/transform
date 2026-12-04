@@ -1,10 +1,3 @@
-import type {CssAdapter} from '../sanitize-core';
-
-import parse from 'css/lib/parse/index.js';
-import Compiler from 'css/lib/stringify/identity.js';
-
-/** Real CSS parsing/serialization without optional source-map filesystem services. */
-export const browserCss: CssAdapter = {
-    parse,
-    stringify: (stylesheet) => new Compiler().compile(stylesheet),
-};
+// Keep direct imports from @diplodoc/transform/src/transform/browser/css.ts working.
+// TODO(major): Remove this re-export in the next major release.
+export {cssAdapter as browserCss} from '../css/adapter';
