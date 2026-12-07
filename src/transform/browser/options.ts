@@ -22,6 +22,7 @@ export interface BrowserParserConfiguration {
 const coreKeys = new Set(
     Object.keys({
         allowHTML: true,
+        allowUnexpandedIncludes: true,
         linkify: true,
         linkifyTlds: true,
         breaks: true,

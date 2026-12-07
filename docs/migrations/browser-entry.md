@@ -54,7 +54,7 @@ The closed browser core settings are `allowHTML`, `linkify`, `linkifyTlds`,
 `breaks`, `disableRules`, `lang`, `extractTitle`, `needTitle`,
 `needFlatListHeadings`, `renderInline`, `enableMarkdownAttrs`, `leftDelimiter`,
 `rightDelimiter`, `highlighter`, `generateID`, `log`, `diagnostics`, `compatibility`,
-`pluginConfiguration`, and `sanitizeOptions`.
+`pluginConfiguration`, `allowUnexpandedIncludes`, and `sanitizeOptions`.
 
 Named composition retains `preset:'default'|'none'`, `enable`, `disable`,
 `options`, and typed custom `plugins`. Standard builtin settings match Node's
@@ -187,7 +187,10 @@ A supplied ID generator retains its state across parser reuse.
 
 Filesystem includes and materialized include markers recognized outside protected
 code, escaping, HTML comments/attributes or other literal examples fail explicitly
-with a source location and host pre-expansion alternative. Browser transformation
+with a source location by default. If your application does not use includes, set
+`allowUnexpandedIncludes: true` to parse these directives as ordinary Markdown.
+
+Browser transformation
 does not run Liquid, YFMLint, image copying, SVG file optimization or link-title
 lookups. `{{ value }}` stays literal. Relative image/link URLs stay URLs; DOM
 insertion may then load allowed resources normally.

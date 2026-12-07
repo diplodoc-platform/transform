@@ -176,6 +176,7 @@ The proposed accepted option names are finite:
 ```typescript
 export interface BrowserTransformOptions {
   allowHTML?: boolean;
+  allowUnexpandedIncludes?: boolean;
   linkify?: boolean;
   linkifyTlds?: string | string[];
   breaks?: boolean;
@@ -342,8 +343,9 @@ general attrs enablement.
 ### Unsupported content and resource behavior
 
 - Includes/included directives recognized as actual document constructs outside
-  code examples fail explicitly with a source location and the pre-expansion
-  alternative. Do not fetch, open, partially expand or silently discard them.
+  code examples fail by default with a source location and the pre-expansion
+  alternative. With `allowUnexpandedIncludes: true`, parse them as ordinary Markdown.
+  Neither mode loads files.
   Document-only terms and nested fragments remain supported through the shared
   child helper. A virtual source resolver is future scope.
 - Literal `{{ value }}` text is not evaluated. Consumers may preprocess trusted
@@ -389,7 +391,8 @@ not executable directives. No regex over the complete input, second parse that
 executes user rules/IDs twice, stripped comments/code as replacement source, or
 new Markdown scanner framework. If native hooks require a small position tracker,
 prove it on these fixtures before choosing its implementation. The 22 frozen cases
-include the following required distinctions in both entries unless scoped:
+apply to both entries unless stated otherwise.
+The table below shows the default behavior.
 
 | Input/context                                                          | Result                                                |
 | ---------------------------------------------------------------------- | ----------------------------------------------------- |

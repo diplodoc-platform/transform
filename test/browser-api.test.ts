@@ -40,6 +40,37 @@ test.each([standard, minimal])(
     },
 );
 
+test.each([standard, minimal])(
+    'should parse unexpanded includes as ordinary Markdown on request',
+    (transform) => {
+        const directive = '{% include notitle [**label**](https://example.com/child.md) %}';
+        const result = transform(['**Before**', '> ' + directive, '**After**'].join('\n\n'), {
+            allowUnexpandedIncludes: true,
+            linkify: true,
+        });
+
+        expect(result.result.html).toContain(
+            '{% include notitle <a href="https://example.com/child.md"><strong>label</strong></a> %}',
+        );
+        expect(result.result.html).toContain('<strong>Before</strong>');
+        expect(result.result.html).toContain('<strong>After</strong>');
+    },
+);
+
+test.each([createParser, createMinimalParser])(
+    'should preserve materialized include markers around formatted content',
+    (makeParser) => {
+        const parser = makeParser({allowUnexpandedIncludes: true});
+        const source = '{% included (child.md) %}\n**Body**\n{% endincluded %}';
+        const html = parser.compileDocument(parser.parseDocument(source));
+
+        expect(html).toContain('{% included (child.md) %}');
+        expect(html).toContain('<strong>Body</strong>');
+        expect(html).toContain('{% endincluded %}');
+        expect(() => makeParser().parseDocument(source)).toThrow(BrowserUnsupportedFeatureError);
+    },
+);
+
 test('standard sanitizes document HTML while minimal returns renderer output', () => {
     const source = '<p style="position:fixed;color:red">text</p>';
     const options = {allowHTML: true};
@@ -206,6 +237,7 @@ test.each([
     null,
     [],
     {allowHTML: 'true'},
+    {allowUnexpandedIncludes: 'false'},
     {lang: 'missing'},
     {generateID: 1},
     {highlighter: {highlight() {}}},

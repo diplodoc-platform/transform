@@ -39,7 +39,7 @@ export interface ParserHost {
         tabs: NonNullable<OptionsType['plugins']>[number];
         notes: NonNullable<OptionsType['plugins']>[number];
     };
-    installGuard?(md: MarkdownIt): void;
+    installGuard?(md: MarkdownIt, options: OptionsType): void;
     resolvePlugins(options: OptionsType): PluginInstallation[] | undefined;
     preprocess(
         input: string,
@@ -328,7 +328,7 @@ function initPlugins(
     md.use(inlineSvgMarker, pluginOptions);
 
     md.use(linkifyStrikethrough);
-    host.installGuard?.(md);
+    host.installGuard?.(md, options);
     if (configuredPlugins) {
         configuredPlugins.forEach(({id, plugin, options: settings}) => {
             const context = settings ? {...pluginOptions, ...settings} : pluginOptions;

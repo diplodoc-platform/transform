@@ -1,4 +1,5 @@
 import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
+import type {OptionsType} from '../typings';
 import type {MarkdownIt, ParserEnv} from '../shared-types';
 import type {BrowserSourceLocation, BrowserUnsupportedFeature} from './errors';
 
@@ -288,9 +289,14 @@ function mapOrigins(tokens: Token[], scope: Scope, origins: WeakMap<Token[], Ori
 /**
  * Reject unsupported constructs during the actual native inline parse.
  * @param md - Configured native parser; this installs no feature parser or I/O.
+ * @param options - Parser settings for this document.
  * @returns Nothing; native code/escape/link parsing still owns its original tokens.
  */
-export function installBrowserGuard(md: MarkdownIt): void {
+export function installBrowserGuard(md: MarkdownIt, options: OptionsType): void {
+    if (options.allowUnexpandedIncludes === true) {
+        return;
+    }
+
     const include = createIncludeRegExp();
     const origins = new WeakMap<Token[], Origin>();
     let active: Origin | undefined;

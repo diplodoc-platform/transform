@@ -16,7 +16,7 @@ function setup(standard: boolean, html = false) {
     if (standard) {
         md.use(table);
     }
-    installBrowserGuard(md);
+    installBrowserGuard(md, {});
     const calls = vi.fn();
     md.core.ruler.before('block', 'caller-observation', calls);
     return {md, calls};

@@ -24,6 +24,9 @@ export type BrowserSanitizeFunction = (html: string, options?: BrowserSanitizeOp
 
 /** Closed synchronous browser contract; host files and preprocessors are unavailable. */
 export interface BrowserTransformOptions extends CoreParserOptions {
+    // TODO: Remove this option in Transform 6 and skip the include check by default.
+    /** Parse unexpanded includes as ordinary Markdown. Defaults to false (throw). */
+    allowUnexpandedIncludes?: boolean;
     pluginConfiguration?: BrowserPluginConfiguration;
     sanitizeOptions?: BrowserSanitizeOptions;
 }
