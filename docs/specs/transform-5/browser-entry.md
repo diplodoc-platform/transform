@@ -540,7 +540,7 @@ plugin implementations.
 The image-size implementation retains actual-use warning scope, native reporter
 fallback, private recognition markers, migration purity, grammar quirks and the
 no-removal-before-6 contract. The shared attrs resolver owns the false default;
-Node and browser hosts use the same include grammar and heading behavior.
+Node and browser hosts use the same heading behavior.
 
 DOM-only type and augmentation checks require one physical declaration carrier
 and installed trace/negative-global tests. The notes bridge preserves its Russian
@@ -563,8 +563,8 @@ default, titles, maps and diagnostics through the standalone package.
    prove no mandatory Node dependency or transform-time resource fetch.
 4. Supported standard features, metadata, title/headings, anchors/attrs, table
    defaults, image dimensions, visibility and extension resources. Minimal graph
-   contains no standard-only implementations, built-in sanitizer or implicit highlighter. Unsupported
-   options/directives produce the documented failures outside protected examples.
+   contains no standard-only implementations, built-in sanitizer or implicit highlighter.
+   Unsupported options and builtins raise configuration errors.
 5. For the standard sanitizer, cover hostile HTML/URLs/encoded and escaped CSS, style tags/attributes, malformed CSS,
    sourceMappingURL comments/data, SVG use/SMIL/namespace references, unknown
    highlighter languages and malicious callback HTML. Preserve safe anchor IDs,
@@ -582,35 +582,3 @@ default, titles, maps and diagnostics through the standalone package.
 
 Node-engine removal remains outside this task even when the browser graph excludes
 those modules.
-
-## Review correction: bounded HTML shielding and native table origins
-
-HTML shielding retains its existing native-inline encounter boundary: code,
-escaped openers and HTML skipped by the native parser do not install protection.
-For each encountered tag-like `<`, the protected end is the first `>` reached
-with neither a single nor double quote open, including multiline content. Each
-candidate starts unquoted independently, even if an earlier malformed candidate
-has no closer. Unterminated tags do not install a range; encountered comments
-protect through `-->` or end of source. Compute closing positions with one
-backward pass over the original scope using the three quote states and cached
-comment ends. Do not repeatedly scan the remaining source or change this policy
-by interpreting only a single forward HTML stream.
-
-Native GFM table inline tokens lack maps. Their diagnostic origins must come
-from the mapped native row and ordered raw cells, accounting for blockquote/list
-prefixes, trim, repeated cell text, CRLF normalization and escaped pipes. Follow
-markdown-it's actual splitter: a pipe immediately preceded by a backslash remains
-in the cell and loses that one backslash; unescaped pipes split even inside code
-spans. Preserve original columns through this normalization. Existing mapped YFM
-cell origins keep their own source positions; do not substitute table-start maps.
-These corrections change diagnostic positions and scan work, not table grammar,
-native rendering, include recognition, or which HTML examples are protected.
-
-Encountered HTML ranges use compressed less-than offsets and a prefix-maximum
-index: a source offset is protected exactly when the largest activated end among
-starts at or before it exceeds that offset. Both activation and containment take
-O(log M) work and O(M) memory for M less-than candidates. This includes repeated
-quoted-include examples and does not assume monotonic native inline callbacks.
-Source without a less-than skips HTML suffix indexing. Native cell text is
-accumulated as characters and joined once per cell; escaped-pipe handling pops
-one backslash without copying the growing cell prefix.
