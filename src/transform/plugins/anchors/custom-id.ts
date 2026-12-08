@@ -36,7 +36,7 @@ export const hasEmptyShorthandId = (content: string, left = '{', right = '}') =>
 };
 
 /**
- * Remove boundary whitespace left by attributes, not spaces inside inline markup.
+ * Trim heading boundaries while preserving author-supplied non-breaking spaces.
  * @param token - The heading inline token.
  * @returns Nothing; only boundary text tokens are updated.
  */
@@ -45,10 +45,12 @@ export const trimHeadingWhitespace = (token: Token) => {
     const first = children[0];
     const last = children[children.length - 1];
     if (first?.type === 'text') {
-        first.content = first.content.trimStart();
+        first.content = first.content.replace(/^[^\S\u00a0]+/u, '');
     }
     if (last?.type === 'text') {
-        last.content = last.content.trimEnd();
+        const text = last.content;
+        const end = Math.max(text.trimEnd().length, text.lastIndexOf('\u00a0') + 1);
+        last.content = text.slice(0, end);
     }
 };
 

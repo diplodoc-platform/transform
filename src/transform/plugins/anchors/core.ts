@@ -150,10 +150,10 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
                 const isHeading = isPageHeading(token);
 
                 if (isHeading) {
-                    trimHeadingWhitespace(tokens[i + 1]);
-                    const {title, level} = headingInfo(tokens, i);
-
+                    // Keep the existing fragment names when the visible text contains NBSP.
+                    const {title, level} = headingInfo(tokens, i, true);
                     const inlineToken = tokens[i + 1];
+                    trimHeadingWhitespace(inlineToken);
                     let id = String(token.attrGet('id') ?? '');
                     let ghId: string;
 

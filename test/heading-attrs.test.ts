@@ -10,6 +10,22 @@ const publicPath = '/docs/page.html';
 
 describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enableMarkdownAttrs) => {
     it.each([
+        ['', 'before-bold-after'],
+        [' {#section}', 'section'],
+    ])('should preserve non-breaking spaces in heading text with suffix "%s"', (suffix, id) => {
+        const {html} = transform(`## &#160;Before **bold** after&#160;${suffix}`, {
+            plugins: [anchors],
+            enableMarkdownAttrs,
+        }).result;
+        const heading = load(html)('h2');
+
+        expect(heading.attr('id')).toBe(id);
+        expect(heading.find('a.yfm-anchor').attr('href')).toBe(`#${id}`);
+        heading.find('a.yfm-anchor').remove();
+        expect(heading.text()).toBe('\u00a0Before bold after\u00a0');
+    });
+
+    it.each([
         ['Install **CLI** tool', 'Install CLI tool', 'Install CLI tool'],
         // The existing anchor-label helper omits inline code; this change preserves that policy.
         ['Run `init` command', 'Run init command', 'Run  command'],
@@ -34,6 +50,19 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
             expect(result.headings[0].href).toBe(`${publicPath}#section`);
         }
     });
+});
+
+it('should keep automatic and GitHub fragment URLs when a heading starts with NBSP', () => {
+    const {html} = transform('## &#160;&#32;Word', {
+        plugins: [anchors],
+        supportGithubAnchors: true,
+    }).result;
+    const heading = load(html)('h2');
+
+    expect(heading.attr('id')).toBe('word');
+    expect(heading.find('a.yfm-anchor[id]').attr('href')).toBe('#word');
+    heading.find('a.yfm-anchor').remove();
+    expect(heading.text()).toBe('\u00a0 Word');
 });
 
 describe.each([false, true])('Heading attributes (includes=%s)', (withIncludes) => {

@@ -77,7 +77,7 @@ function matchesBlockId(tokens: Token[], index: number, id: string): boolean {
     );
 }
 
-export function headingInfo(tokens: Token[], idx: number) {
+export function headingInfo(tokens: Token[], idx: number, trimTextBoundaries = false) {
     const openToken = tokens[idx];
     const inlineToken = tokens[idx + 1];
 
@@ -87,7 +87,16 @@ export function headingInfo(tokens: Token[], idx: number) {
         const token = inlineToken.children[i];
 
         if (token.type === 'text' || token.type === 'text_special') {
-            title += token.content;
+            let text = token.content;
+            if (trimTextBoundaries && token.type === 'text') {
+                if (i === 0) {
+                    text = text.trimStart();
+                }
+                if (i === inlineToken.children.length - 1) {
+                    text = text.trimEnd();
+                }
+            }
+            title += text;
         }
 
         i++;
