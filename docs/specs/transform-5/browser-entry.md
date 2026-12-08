@@ -168,15 +168,14 @@ rules and typed definitions for the builtins available in that entry.
 The implementation must publish the exact accepted field/ID list in its types and
 migration guide. Unknown/Node-only options passed from JavaScript throw an
 actionable `BrowserUnsupportedFeatureError` before parsing, with a stable feature
-code and an alternative such as pre-expanding includes on the host. A Node options
-object must not appear to work while silently losing file behavior.
+code and an alternative. An option that requests a Node host capability fails
+at configuration time.
 
 The proposed accepted option names are finite:
 
 ```typescript
 export interface BrowserTransformOptions {
   allowHTML?: boolean;
-  allowUnexpandedIncludes?: boolean;
   linkify?: boolean;
   linkifyTlds?: string | string[];
   breaks?: boolean;
@@ -242,8 +241,8 @@ follow the integrated reviewed table task, not another browser scanner variant.
 ### Executable preset, options and core-prelude contract
 
 The finite preset, option keys, core prelude and unsupported-input boundaries are
-covered by `test/browser-api.test.ts`, `test/browser-standard.test.ts`,
-`test/browser-host.test.ts` and `test/browser-guard.test.ts`. Installed declaration
+covered by `test/browser-api.test.ts`, `test/browser-standard.test.ts` and
+`test/browser-host.test.ts`. Installed declaration
 and bundle checks live in `scripts/test-browser-package.mjs`. Keep the contract
 in repository tests; production must not load task artifacts.
 
@@ -322,11 +321,9 @@ The exact prelude/installation sequence is:
    Install pinned attrs4.3.1 only when enabled, with default delimiters `{` and `}`.
 4. Install ol-attr-conversion, inline-svg-marker and linkify-strikethrough in that
    exact order. These are core repairs, not members of either feature preset.
-5. Install the finite unsupported-content guard in actual parsing, respecting the
-   protected-region contract below; it cannot preprocess/evaluate/expand content.
-6. Install selected builtin/custom callbacks in the shared resolved order. Apply
+5. Install selected builtin/custom callbacks in the shared resolved order. Apply
    explicit linkify TLD additions after installation, only when linkify is enabled.
-7. Parse/compile through the same owned-document/child/capsule lifecycle; retain
+6. Parse/compile through the same owned-document/child/capsule lifecycle; retain
    title and headings. Apply the standard built-in sanitizer or the supplied
    minimal callback. When minimal has no callback, return unsanitized HTML. No Node default
    preprocessors, file collectors, root-path/base-URL rewriting or implicit Liquid.
@@ -342,12 +339,12 @@ general attrs enablement.
 
 ### Unsupported content and resource behavior
 
-- Includes/included directives recognized as actual document constructs outside
-  code examples fail by default with a source location and the pre-expansion
-  alternative. With `allowUnexpandedIncludes: true`, parse them as ordinary Markdown.
-  Neither mode loads files.
-  Document-only terms and nested fragments remain supported through the shared
-  child helper. A virtual source resolver is future scope.
+- Portable entries parse unexpanded include and included markers as ordinary
+  Markdown. They preserve surrounding content and follow native parsing rules
+  inside quotes, lists, table cells, and code. Hosts can expand the markers before
+  calling Transform to render referenced content.
+- Document-only terms and nested fragments remain supported through the shared
+  child helper.
 - Literal `{{ value }}` text is not evaluated. Consumers may preprocess trusted
   templates before calling the browser API. `vars`, legacy lint options,
   filesystem callbacks and explicit requests for SVG file inlining are rejected
@@ -369,48 +366,18 @@ general attrs enablement.
   or external effects are outside the guaranteed builtin graph. Browser plugin
   documentation must identify required runtime/style imports and host effects.
 
-### Unsupported-input recognizer and fixtures
+### Configuration errors and content fixtures
 
-`BrowserUnsupportedFeatureError` has stable code `BROWSER_UNSUPPORTED_FEATURE`,
-feature `include | materialized-include | option | builtin`, and an actionable
-alternative. Content errors include the original one-based line/column and source
-label `<input>` unless the document/child has an explicit diagnostic label. Options
-errors identify the offending key/ID and happen before parsing. No filesystem
-meaning is assigned to those labels.
+`BrowserUnsupportedFeatureError` has stable code `BROWSER_UNSUPPORTED_FEATURE`.
+Unsupported options and builtins identify the offending key or ID before parsing.
+The published types retain the earlier feature names for downstream type
+compatibility.
 
-Recognize actual standalone include/notitle forms and standalone materialized
-open/close directive lines, including valid opening directives lacking a closing
-block. Reject at root or in an actual nested list/quote/table/term child. A malformed
-lookalike or prose containing an include-looking substring is not a directive.
-Minimal does not recognize YFM tables: the table fixture is standard-only.
-
-Use native parser-aware block/inline recognition in the real parse, with source
-positions. Fence/code-block/inline-backtick rules, escapes and multiline spans
-must retain their existing boundaries; raw HTML comments/attributes are examples,
-not executable directives. No regex over the complete input, second parse that
-executes user rules/IDs twice, stripped comments/code as replacement source, or
-new Markdown scanner framework. If native hooks require a small position tracker,
-prove it on these fixtures before choosing its implementation. The 22 frozen cases
-apply to both entries unless stated otherwise.
-The table below shows the default behavior.
-
-| Input/context                                                          | Result                                                |
-| ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| `{% include [child](child.md) %}`; notitle with fragment               | throw include                                         |
-| Same standalone directive in list or blockquote                        | throw include                                         |
-| Same directive in actual YFM table cell (standard only)                | throw include                                         |
-| `{% included (child.md) %}` with/without close; standalone endincluded | throw materialized-include                            |
-| Fenced/indented examples and single/double/multiline backtick spans    | render as code; no error                              |
-| Escaped opener/keyword/endincluded                                     | literal; no error                                     |
-| HTML comment or quoted HTML attribute example                          | no error (selected entry's HTML policy still applies) |
-| `Example: {% include [child](child.md) %}`                             | literal prose; no error                               |
-| Empty target / includeSomething lookalike                              | ordinary Markdown; no error                           |
-| `{{ value }}` and conditional-looking text                             | literal; no implicit engine                           |
-
-Fixtures must also cover CRLF, even/odd escapes, variable backtick runs, nested
-source labels and custom child parsing through both tokens-only and capsule APIs.
-For all rejected inputs, demonstrate no transform-time network/file attempt or
-partial result; guard failures leave the next owned root usable.
+Exercise pasted includes at the root and inside a list, quote, and standard YFM
+table cell. Check that the selected entry renders the surrounding Markdown and
+any inline syntax without attempting network access. Materialized
+`{% included %}` and `{% endincluded %}` markers stay in the output, and fenced
+examples stay as code.
 
 ## Shared implementation boundary
 
@@ -430,7 +397,7 @@ only as needed. Node keeps its current CSS wrapper and exact sanitizer options.
 The standard browser entry uses the real no-source-map CSS adapter and ordinary
 upstream browser exports. Shared Node and standard fixtures must demonstrate
 the required CSS escaping, SVG URL and extension policy decisions. Minimal
-keeps the content guard and delegates final HTML/CSS policy to the application.
+delegates final HTML/CSS policy to the application.
 Its reachable graph must exclude the built-in sanitizer and CSS sanitizer dependencies.
 
 Keep pure token/ID/URL helpers out of Node filesystem/newline modules. Preserve

@@ -1,7 +1,6 @@
 import type {ParserHost} from '../parser-core';
 
 import {createBrowserReporter, createDocumentLogger, getLogger} from './diagnostics';
-import {installBrowserGuard} from './guard';
 
 /**
  * Bind existing parser services to real browser implementations.
@@ -21,7 +20,6 @@ export function createBrowserHost(
         defaultPlugins,
         deprecatedBuiltinAdapters,
         resolvePlugins,
-        installGuard: installBrowserGuard,
         preprocess: (source) => source,
         getLogger,
         createLogger: createDocumentLogger,
