@@ -6,9 +6,8 @@ import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
 import escapeRegExp from 'lodash/escapeRegExp';
 
-import {removeCustomId} from '../../heading-id';
-
-import {removeHeadingSeparator, stripTrailingSpaces} from './heading-separator';
+import {beforeSpaces, removeHeadingSeparator} from '../../heading-text';
+import {CUSTOM_ID_EXCEPTION, CUSTOM_ID_REGEXP, removeCustomId} from '../../heading-id';
 
 export {
     CUSTOM_ID_REGEXP,
@@ -74,15 +73,20 @@ export const removeCustomIds = (token: Token) => {
 };
 
 function removeTerminalIds(content: string, removePreviousSpaces?: () => void) {
-    const body = content.trimEnd();
-    const stripped = removeCustomId(body, false);
-    if (stripped === body) {
-        return content;
+    if (!content.includes('{')) return content;
+    let end = content.length;
+    let suffix = '';
+    const matches = Array.from(content.matchAll(CUSTOM_ID_REGEXP));
+    let remaining = matches.length;
+    while (remaining) {
+        const match = matches[remaining - 1];
+        const after = content.slice(match.index + match[0].length, end);
+        if (after.trim() || match[0] === CUSTOM_ID_EXCEPTION) break;
+        suffix = after + suffix;
+        end = beforeSpaces(content, match.index);
+        remaining--;
     }
-
-    const prefix = stripTrailingSpaces(stripped);
-    if (!prefix) {
-        removePreviousSpaces?.();
-    }
-    return prefix + content.slice(body.length);
+    if (end === 0) removePreviousSpaces?.();
+    const prefix = content.slice(0, end);
+    return (remaining ? removeCustomId(prefix, false) : prefix) + suffix;
 }

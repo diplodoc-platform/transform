@@ -6,11 +6,10 @@ import GithubSlugger from 'github-slugger';
 import slugify from 'slugify';
 
 import {isFootnoteBody} from '../../footnote-data';
-import {getHeadingTitle} from '../../heading-text';
+import {getHeadingTitle, removeHeadingSeparator} from '../../heading-text';
 
 import {ANCHOR_TITLES} from './constants';
 import {getCustomIds, hasEmptyShorthandId, removeCustomId, removeCustomIds} from './custom-id';
-import {removeHeadingSeparator} from './heading-separator';
 
 function createAnchorButtonTokens(
     state: StateCore,
@@ -93,49 +92,26 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
             isLintRun,
         } = options;
 
-        const textBeforeAttrs = new WeakMap<Token, string>();
-        const captureAttributeSuffixes = (state: StateCore) => {
-            state.tokens.forEach((token, index) => {
-                if (!isPageHeading(token)) {
-                    return;
-                }
-                const last = state.tokens[index + 1].children?.at(-1);
-                if (last?.type === 'text' && last.content.endsWith(options.rightDelimiter ?? '}')) {
-                    textBeforeAttrs.set(last, last.content);
-                }
-            });
-        };
-        const removeParsedAttributeSeparator = (inlineToken: Token) => {
-            const children = inlineToken.children || [];
-            const last = children.at(-1);
-            const before = last && textBeforeAttrs.get(last);
-            if (last && before && last.content !== before && before.startsWith(last.content)) {
-                removeHeadingSeparator(children, children.length - 1);
-            }
-        };
+        let textBeforeAttrs: WeakMap<Token, string> | undefined;
         const titlesBeforeAttrs = new WeakMap<Token, string>();
-        const captureHeadingTitles = (state: StateCore) => {
-            state.tokens.forEach((token, tokenIndex) => {
-                if (token.type === 'heading_open' && !isFootnoteBody(token)) {
-                    titlesBeforeAttrs.set(token, getHeadingTitle(state.tokens[tokenIndex + 1]));
-                }
-            });
-        };
-        const markEmptyShorthandIds = (state: StateCore) => {
-            state.tokens.forEach((token, tokenIndex) => {
-                if (token.type !== 'heading_open' || isFootnoteBody(token)) {
-                    return;
-                }
-                const children = state.tokens[tokenIndex + 1].children;
-                const last = children?.[children.length - 1];
-                if (
-                    last?.type === 'text' &&
-                    hasEmptyShorthandId(last.content, options.leftDelimiter, options.rightDelimiter)
-                ) {
-                    token.attrSet('YFM024', 'true');
-                }
-            });
-        };
+        const captureHeadingTitles = onHeading((token, inline) => {
+            titlesBeforeAttrs.set(token, getHeadingTitle(inline));
+        });
+        const captureAttributeSuffixes = onHeading((_token, inline) => {
+            const last = inline.children?.at(-1);
+            if (last?.type === 'text' && last.content.endsWith(options.rightDelimiter ?? '}')) {
+                (textBeforeAttrs ??= new WeakMap()).set(last, last.content);
+            }
+        });
+        const markEmptyShorthandIds = onHeading((token, inline) => {
+            const last = inline.children?.at(-1);
+            if (
+                last?.type === 'text' &&
+                hasEmptyShorthandId(last.content, options.leftDelimiter, options.rightDelimiter)
+            ) {
+                token.attrSet('YFM024', 'true');
+            }
+        });
         const getSlugTitle = (token: Token, visibleTitle: string) => {
             if (String(token.attrGet('id') ?? '')) {
                 return visibleTitle;
@@ -167,7 +143,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
                 if (isHeading) {
                     const inlineToken = tokens[i + 1];
                     const title = getHeadingTitle(inlineToken, true);
-                    removeParsedAttributeSeparator(inlineToken);
+                    removeParsedSeparator(inlineToken, textBeforeAttrs);
                     let id = String(token.attrGet('id') ?? '');
                     let ghId: string;
 
@@ -266,8 +242,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
         const hasAttributes = insertOptionalRule('after', 'curly_attributes', 'anchors', plugin);
         if (hasAttributes) {
-            insertOptionalRule(
-                'before',
+            md.core.ruler.before(
                 'curly_attributes',
                 'capture_heading_suffixes',
                 captureAttributeSuffixes,
@@ -297,4 +272,22 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
     };
 
     return index;
+}
+
+function onHeading(visit: (heading: Token, inline: Token) => void) {
+    return (state: StateCore) => {
+        state.tokens.forEach((token, index) => {
+            if (isPageHeading(token)) visit(token, state.tokens[index + 1]);
+        });
+    };
+}
+
+function removeParsedSeparator(inline: Token, originalText?: WeakMap<Token, string>) {
+    if (!originalText) return;
+    const children = inline.children || [];
+    const last = children.at(-1);
+    const before = last && originalText.get(last);
+    if (last && before && last.content !== before && before.startsWith(last.content)) {
+        removeHeadingSeparator(children, children.length - 1);
+    }
 }

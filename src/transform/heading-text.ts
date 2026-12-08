@@ -1,32 +1,29 @@
 import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
-/**
- * Read the text tokens used for heading titles.
- * @param inlineToken - Inline content of a heading.
- * @param trimTextBoundaries - Apply historical whitespace handling for fragment URLs.
- * @returns Heading title or the raw inline content if the text is empty.
- */
-export function getHeadingTitle(inlineToken: Token, trimTextBoundaries = false) {
-    let title = '',
-        i = 0;
-    while (inlineToken.children && i < inlineToken.children.length) {
-        const token = inlineToken.children[i];
-
-        if (token.type === 'text' || token.type === 'text_special') {
-            let text = token.content;
-            if (trimTextBoundaries && token.type === 'text') {
-                if (i === 0) {
-                    text = text.trimStart();
-                }
-                if (i === inlineToken.children.length - 1) {
-                    text = text.trimEnd();
-                }
-            }
-            title += text;
-        }
-
-        i++;
+export function getHeadingTitle(inline: Token, forAnchor = false) {
+    const children = inline.children || [];
+    let title = '';
+    for (let i = 0; i < children.length; i++) {
+        const {type, content} = children[i];
+        if (type !== 'text' && type !== 'text_special') continue;
+        const trim = forAnchor && type === 'text';
+        const text = trim && i === 0 ? content.trimStart() : content;
+        title += trim && i === children.length - 1 ? text.trimEnd() : text;
     }
+    return title || inline.content;
+}
 
-    return title || inlineToken.content;
+// Character references can split one separator across several text tokens.
+export function removeHeadingSeparator(children: Token[], index: number) {
+    for (let i = index; i >= 0; i--) {
+        const child = children[i];
+        if (child.type !== 'text' && child.type !== 'text_special') break;
+        child.content = child.content.slice(0, beforeSpaces(child.content, child.content.length));
+        if (child.content) break;
+    }
+}
+
+export function beforeSpaces(text: string, end: number) {
+    while (end > 0 && text[end - 1] === ' ') end--;
+    return end;
 }

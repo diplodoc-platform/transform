@@ -15,6 +15,7 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
         ['Title&#32;&#32;   {#section}', 'Title'],
         ['Title&#160;   {#section}', 'Title\u00a0'],
         ['Title   {#section}&#32;', 'Title '],
+        ['Title   {#one}&#160;   {#two}', 'Title\u00a0'],
         ['Title   {.custom}', enableMarkdownAttrs ? 'Title' : 'Title   {.custom}'],
     ])('should remove only spaces before a terminal ID in "%s"', (source, expected) => {
         const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
