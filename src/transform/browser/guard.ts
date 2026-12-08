@@ -293,6 +293,7 @@ function mapOrigins(tokens: Token[], scope: Scope, origins: WeakMap<Token[], Ori
  * @returns Nothing; native code/escape/link parsing still owns its original tokens.
  */
 export function installBrowserGuard(md: MarkdownIt, options: OptionsType): void {
+    // TODO: Remove allowUnexpandedIncludes in Transform 6 and skip the include check by default.
     if (options.allowUnexpandedIncludes === true) {
         return;
     }

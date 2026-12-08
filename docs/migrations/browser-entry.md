@@ -189,6 +189,7 @@ Filesystem includes and materialized include markers recognized outside protecte
 code, escaping, HTML comments/attributes or other literal examples fail explicitly
 with a source location by default. If your application does not use includes, set
 `allowUnexpandedIncludes: true` to parse these directives as ordinary Markdown.
+To include file contents, expand the directives before calling Transform.
 
 Browser transformation
 does not run Liquid, YFMLint, image copying, SVG file optimization or link-title
