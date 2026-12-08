@@ -1,14 +1,17 @@
 import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
-export function getHeadingTitle(inline: Token, forAnchor = false) {
+export function getHeadingTitle(inline: Token, mode?: 'anchor') {
     const children = inline.children || [];
     let title = '';
     for (let i = 0; i < children.length; i++) {
         const {type, content} = children[i];
         if (type !== 'text' && type !== 'text_special') continue;
-        const trim = forAnchor && type === 'text';
-        const text = trim && i === 0 ? content.trimStart() : content;
-        title += trim && i === children.length - 1 ? text.trimEnd() : text;
+        let text = content;
+        if (mode === 'anchor' && type === 'text') {
+            if (i === 0) text = text.trimStart();
+            if (i === children.length - 1) text = text.trimEnd();
+        }
+        title += text;
     }
     return title || inline.content;
 }

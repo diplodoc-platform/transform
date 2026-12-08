@@ -6,8 +6,9 @@ import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
 import escapeRegExp from 'lodash/escapeRegExp';
 
-import {beforeSpaces, removeHeadingSeparator} from '../../heading-text';
 import {CUSTOM_ID_EXCEPTION, CUSTOM_ID_REGEXP, removeCustomId} from '../../heading-id';
+
+import {beforeSpaces, removeHeadingSeparator} from './heading-text';
 
 export {
     CUSTOM_ID_REGEXP,
@@ -78,6 +79,7 @@ function removeTerminalIds(content: string, removePreviousSpaces?: () => void) {
     let suffix = '';
     const matches = Array.from(content.matchAll(CUSTOM_ID_REGEXP));
     let remaining = matches.length;
+    // In "Title {#one}\u00a0 {#two}", keep the NBSP between the IDs.
     while (remaining) {
         const match = matches[remaining - 1];
         const after = content.slice(match.index + match[0].length, end);

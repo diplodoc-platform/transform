@@ -18,10 +18,12 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
         ['Title   {#one}&#160;   {#two}', 'Title\u00a0'],
         ['Title   {.custom}', enableMarkdownAttrs ? 'Title' : 'Title   {.custom}'],
     ])('should remove only spaces before a terminal ID in "%s"', (source, expected) => {
-        const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
-        const heading = load(html)('h2');
-        heading.find('a.yfm-anchor').remove();
-        expect(heading.text()).toBe(expected);
+        const {html} = transform(`## ${source}`, {
+            plugins: [anchors],
+            enableMarkdownAttrs,
+            disableCommonAnchors: true,
+        }).result;
+        expect(load(html)('h2').text()).toBe(expected);
     });
 
     it.each([
@@ -65,6 +67,19 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
             expect(result.headings[0].href).toBe(`${publicPath}#section`);
         }
     });
+});
+
+it('should remove separator spaces when both inline text and its heading have attributes', () => {
+    const {html} = transform('## **Bold**{.inline} suffix   {.block}', {
+        plugins: [anchors],
+        enableMarkdownAttrs: true,
+        disableCommonAnchors: true,
+    }).result;
+    const heading = load(html)('h2');
+
+    expect(heading.attr('class')).toBe('block');
+    expect(heading.find('strong').attr('class')).toBe('inline');
+    expect(heading.text()).toBe('Bold suffix');
 });
 
 it('should keep both fragment URLs for a heading starting with inline code', () => {

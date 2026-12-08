@@ -6,9 +6,9 @@ import GithubSlugger from 'github-slugger';
 import slugify from 'slugify';
 
 import {isFootnoteBody} from '../../footnote-data';
-import {getHeadingTitle, removeHeadingSeparator} from '../../heading-text';
 
 import {ANCHOR_TITLES} from './constants';
+import {getHeadingTitle, removeHeadingSeparator} from './heading-text';
 import {getCustomIds, hasEmptyShorthandId, removeCustomId, removeCustomIds} from './custom-id';
 
 function createAnchorButtonTokens(
@@ -92,7 +92,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
             isLintRun,
         } = options;
 
-        let textBeforeAttrs: WeakMap<Token, string> | undefined;
+        const lengthsBeforeAttrs = new WeakMap<Token, number>();
         const titlesBeforeAttrs = new WeakMap<Token, string>();
         const captureHeadingTitles = onHeading((token, inline) => {
             titlesBeforeAttrs.set(token, getHeadingTitle(inline));
@@ -100,7 +100,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
         const captureAttributeSuffixes = onHeading((_token, inline) => {
             const last = inline.children?.at(-1);
             if (last?.type === 'text' && last.content.endsWith(options.rightDelimiter ?? '}')) {
-                (textBeforeAttrs ??= new WeakMap()).set(last, last.content);
+                lengthsBeforeAttrs.set(last, last.content.length);
             }
         });
         const markEmptyShorthandIds = onHeading((token, inline) => {
@@ -142,8 +142,8 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
                 if (isHeading) {
                     const inlineToken = tokens[i + 1];
-                    const title = getHeadingTitle(inlineToken, true);
-                    removeParsedSeparator(inlineToken, textBeforeAttrs);
+                    const title = getHeadingTitle(inlineToken, 'anchor');
+                    removeParsedSeparator(inlineToken, lengthsBeforeAttrs);
                     let id = String(token.attrGet('id') ?? '');
                     let ghId: string;
 
@@ -282,12 +282,10 @@ function onHeading(visit: (heading: Token, inline: Token) => void) {
     };
 }
 
-function removeParsedSeparator(inline: Token, originalText?: WeakMap<Token, string>) {
-    if (!originalText) return;
+function removeParsedSeparator(inline: Token, lengthsBeforeAttrs: WeakMap<Token, number>) {
     const children = inline.children || [];
     const last = children.at(-1);
-    const before = last && originalText.get(last);
-    if (last && before && last.content !== before && before.startsWith(last.content)) {
+    if (last && last.content.length < (lengthsBeforeAttrs.get(last) ?? 0)) {
         removeHeadingSeparator(children, children.length - 1);
     }
 }

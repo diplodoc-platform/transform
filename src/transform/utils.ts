@@ -2,7 +2,7 @@ import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
 import {formatHref, parseHref} from '@diplodoc/utils';
 
-import {getHeadingTitle} from './heading-text';
+import {getHeadingTitle} from './plugins/anchors/heading-text';
 import {matchesCustomHeadingId} from './heading-id';
 import {isFootnoteBody} from './footnote-data';
 
