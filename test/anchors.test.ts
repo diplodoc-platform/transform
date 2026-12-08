@@ -2,6 +2,7 @@ import {dirname} from 'path';
 import dedent from 'ts-dedent';
 import MarkdownIt from 'markdown-it';
 
+import {removeCustomIds} from '../src/transform/plugins/anchors/custom-id';
 import includes from '../src/transform/plugins/includes';
 import anchors from '../src/transform/plugins/anchors';
 import {log} from '../src/transform/log';
@@ -357,5 +358,34 @@ describe('Anchors', () => {
                 }),
             ).toMatchSnapshot();
         });
+    });
+});
+
+describe('removeCustomIds', () => {
+    const md = new MarkdownIt();
+
+    it.each([
+        ['**Bold** suffix   {#id}', '<strong>Bold</strong> suffix'],
+        ['&#160;Title&#160;   {#id}&#32;', '\u00a0Title\u00a0 '],
+        ['Title   {#one}\u00a0   {#two}', 'Title\u00a0'],
+        ['Title   {#one}  suffix   {#two}', 'Title     suffix'],
+        ['Title [{#T}]   {.custom}', 'Title [{#T}]   {.custom}'],
+    ])('should preserve the heading text around IDs in %s', (source, expected) => {
+        const [inline] = md.parseInline(source, {});
+        removeCustomIds(inline);
+        expect(md.renderer.renderInline(inline.children ?? [], md.options, {})).toBe(expected);
+    });
+
+    it('should remove a separator split across character reference tokens', () => {
+        const parser = new MarkdownIt().disable('text_join');
+        const [inline] = parser.parseInline('Title&#160;&#32;   {#id}', {});
+        removeCustomIds(inline);
+        expect(inline.children?.map((child) => child.content).join('')).toBe('Title\u00a0');
+    });
+
+    it('should preserve raw boundary spaces', () => {
+        const [inline] = md.parseInline('\u00a0Title   {#id}\u00a0', {});
+        removeCustomIds(inline);
+        expect(inline.content).toBe('\u00a0Title\u00a0');
     });
 });

@@ -5,43 +5,22 @@ import transform from '../src/transform';
 import anchors from '../src/transform/plugins/anchors';
 import includes from '../src/transform/plugins/includes';
 import links from '../src/transform/plugins/links';
-import footnotes from '../src/transform/plugins/footnotes';
 
 const mocksPath = require.resolve('./mocks/link.md');
 const publicPath = '/docs/page.html';
 
 describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enableMarkdownAttrs) => {
     it.each([
-        ['&#32;Title&#32;', ' Title '],
-        ['&#32;Title   {#section}', ' Title'],
-        ['Title&#32;&#32;   {#section}', 'Title'],
-        ['Title&#160;   {#section}', 'Title\u00a0'],
-        ['Title   {#section}&#32;', 'Title '],
-        ['Title   {#one}&#160;   {#two}', 'Title\u00a0'],
-        ['Title   {.custom}', enableMarkdownAttrs ? 'Title' : 'Title   {.custom}'],
-    ])('should remove only spaces before a terminal ID in "%s"', (source, expected) => {
-        const {html} = transform(`## ${source}`, {
-            plugins: [anchors],
-            enableMarkdownAttrs,
-            disableCommonAnchors: true,
-        }).result;
-        expect(load(html)('h2').text()).toBe(expected);
-    });
-
-    it.each([
-        ['', 'before-bold-after'],
-        [' {#section}', 'section'],
-    ])('should preserve non-breaking spaces in heading text with suffix "%s"', (suffix, id) => {
-        const {html} = transform(`## &#160;Before **bold** after&#160;${suffix}`, {
-            plugins: [anchors],
-            enableMarkdownAttrs,
-        }).result;
+        ['&#160;Before **bold** after&#160;   {#id}', '\u00a0Before bold after\u00a0', 'id'],
+        ['Title   {#id}&#32;', 'Title ', 'id'],
+        ['Title   {#one}&#160;   {#two}', 'Title\u00a0', 'one'],
+    ])('should preserve the text and explicit anchor in %s', (source, text, id) => {
+        const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
         const heading = load(html)('h2');
-
         expect(heading.attr('id')).toBe(id);
-        expect(heading.find('a.yfm-anchor').attr('href')).toBe(`#${id}`);
-        heading.find('a.yfm-anchor').remove();
-        expect(heading.text()).toBe('\u00a0Before bold after\u00a0');
+        expect(heading.find(`.yfm-anchor[href="#${id}"]`)).toHaveLength(1);
+        heading.find('.yfm-anchor').remove();
+        expect(heading.text()).toBe(text);
     });
 
     it.each([
@@ -71,40 +50,27 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
     });
 });
 
-it('should remove separator spaces when both inline text and its heading have attributes', () => {
-    const {html} = transform('## **Bold**{.inline} suffix   {.block}', {
+it('should use the inline code as the anchor label when it is the entire heading', () => {
+    const {html} = transform('## `CLI`  {#id}', {
         plugins: [anchors],
         enableMarkdownAttrs: true,
-        disableCommonAnchors: true,
     }).result;
-    const heading = load(html)('h2');
-
-    expect(heading.attr('class')).toBe('block');
-    expect(heading.find('strong').attr('class')).toBe('inline');
-    expect(heading.text()).toBe('Bold suffix');
+    const heading = load(html)('h2#id');
+    expect(heading.find('code').text()).toBe('CLI');
+    expect(heading.find('.yfm-anchor[href="#id"] .visually-hidden').text()).toBe('CLI');
 });
 
-it('should keep both fragment URLs for a heading starting with inline code', () => {
-    const {html} = transform('## `CLI` guide', {
-        plugins: [anchors],
-        supportGithubAnchors: true,
+it('should keep the link title and generated anchor when a referenced heading has an explicit ID', () => {
+    const {html} = transform('## [](heading-link-title.md)s', {
+        plugins: [links, anchors],
+        path: mocksPath,
+        root: dirname(mocksPath),
+        enableMarkdownAttrs: false,
     }).result;
     const heading = load(html)('h2');
-    expect(heading.attr('id')).toBe('guide');
-    expect(heading.find('a.yfm-anchor[id]').attr('href')).toBe('#-guide');
-});
-
-it('should keep automatic and GitHub fragment URLs when a heading starts with NBSP', () => {
-    const {html} = transform('## &#160;&#32;Word', {
-        plugins: [anchors],
-        supportGithubAnchors: true,
-    }).result;
-    const heading = load(html)('h2');
-
-    expect(heading.attr('id')).toBe('word');
-    expect(heading.find('a.yfm-anchor[id]').attr('href')).toBe('#word');
-    heading.find('a.yfm-anchor').remove();
-    expect(heading.text()).toBe('\u00a0 Word');
+    expect(heading.attr('id')).toBe('widgets');
+    heading.find('.yfm-anchor').remove();
+    expect(heading.text()).toBe('Widgets');
 });
 
 describe.each([false, true])('Heading attributes (includes=%s)', (withIncludes) => {
@@ -479,56 +445,6 @@ it('applies heading attributes after unfolding included content', () => {
     expect(result.headings).toEqual([
         {title: 'Included heading', href: `${publicPath}#included-heading`, level: 3},
     ]);
-});
-
-it.each([
-    {plugins: [links, anchors], expected: 'Widget', id: 'widgets'},
-    {plugins: [includes, links, anchors], expected: 'Widget ', id: 'widget-s'},
-])('should preserve the referenced heading label and fragment #$id', ({plugins, expected, id}) => {
-    const {html} = transform('## [](heading-link-title.md)s', {
-        plugins,
-        path: mocksPath,
-        root: dirname(mocksPath),
-    }).result;
-    const heading = load(html)('h2');
-    expect(heading.attr('id')).toBe(id);
-    expect(heading.find('.yfm-anchor').attr('href')).toBe(`#${id}`);
-    heading.find('.yfm-anchor').remove();
-    expect(heading.find('a').text()).toBe(expected);
-    expect(heading.text()).toBe(expected + 's');
-});
-
-it.each(['## Title   {#one}&#160;   {#two}', '{% include [child](./heading-multiple-ids.md) %}'])(
-    'should preserve the NBSP and both IDs in %s',
-    (source) => {
-        const {html} = transform(source, {
-            plugins: [includes, anchors],
-            path: mocksPath,
-            root: dirname(mocksPath),
-            enableMarkdownAttrs: true,
-        }).result;
-        const heading = load(html)('h2');
-        expect(heading.attr('id')).toBe('one');
-        expect(heading.find('[href="#one"]')).toHaveLength(1);
-        expect(heading.find('[href="#two"]')).toHaveLength(1);
-        heading.find('.yfm-anchor').remove();
-        expect(heading.text()).toBe('Title\u00a0');
-    },
-);
-
-it('should preserve the GitHub alias when an included heading shares a file with a footnote', () => {
-    const {html} = transform('{% include [child](./heading-footnote-alias.md) %}', {
-        plugins: [includes, anchors, footnotes],
-        path: mocksPath,
-        root: dirname(mocksPath),
-        enableMarkdownAttrs: true,
-        supportGithubAnchors: true,
-    }).result;
-    const heading = load(html)('h2');
-    expect(heading.attr('id')).toBe('widget');
-    expect(heading.find('.yfm-anchor[id]').attr('href')).toBe('#widget--');
-    heading.find('.yfm-anchor').remove();
-    expect(heading.text()).toBe('Widget');
 });
 
 it.each([

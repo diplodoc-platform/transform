@@ -3,6 +3,7 @@
 export const CUSTOM_ID_REGEXP = /\[?{ ?#(\S+) ?}]?/g;
 export const CUSTOM_ID_EXCEPTION = '[{#T}]';
 
+// markdown-editor uses this ID grammar. Coordinate changes with the markdown-editor maintainers.
 export const getCustomIds = (content: string) => {
     const ids: string[] = [];
 
