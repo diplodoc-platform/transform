@@ -18,10 +18,10 @@ metadata, table alignment syntax and term syntax retain their own owners.
 
 Removing a legacy heading ID must preserve spaces between inline children:
 `## Install **CLI** tool {#install}` displays `Install CLI tool` with attributes
-omitted, disabled or enabled. Strip IDs from child contents without trimming each
-child, then trim only the heading's first and last text-token boundaries.
-Visible heading text preserves non-breaking spaces (U+00A0) at both boundaries,
-including when the heading has no explicit ID. The
+omitted, disabled or enabled. Preserve the visible heading text, including leading and trailing spaces.
+When a terminal attribute is consumed, remove the preceding run of ordinary
+spaces (U+0020). Keep non-breaking spaces, spaces following the attribute,
+and spaces around literal brace text. The
 standalone `removeCustomId` helper retains its historical trimmed default result;
 anchor IDs, fragment selection, labels and heading metadata keep their policies.
 

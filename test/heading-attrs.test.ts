@@ -10,6 +10,20 @@ const publicPath = '/docs/page.html';
 
 describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enableMarkdownAttrs) => {
     it.each([
+        ['&#32;Title&#32;', ' Title '],
+        ['&#32;Title   {#section}', ' Title'],
+        ['Title&#32;&#32;   {#section}', 'Title'],
+        ['Title&#160;   {#section}', 'Title\u00a0'],
+        ['Title   {#section}&#32;', 'Title '],
+        ['Title   {.custom}', enableMarkdownAttrs ? 'Title' : 'Title   {.custom}'],
+    ])('should remove only spaces before a terminal ID in "%s"', (source, expected) => {
+        const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
+        const heading = load(html)('h2');
+        heading.find('a.yfm-anchor').remove();
+        expect(heading.text()).toBe(expected);
+    });
+
+    it.each([
         ['', 'before-bold-after'],
         [' {#section}', 'section'],
     ])('should preserve non-breaking spaces in heading text with suffix "%s"', (suffix, id) => {
@@ -50,6 +64,16 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
             expect(result.headings[0].href).toBe(`${publicPath}#section`);
         }
     });
+});
+
+it('should keep both fragment URLs for a heading starting with inline code', () => {
+    const {html} = transform('## `CLI` guide', {
+        plugins: [anchors],
+        supportGithubAnchors: true,
+    }).result;
+    const heading = load(html)('h2');
+    expect(heading.attr('id')).toBe('guide');
+    expect(heading.find('a.yfm-anchor[id]').attr('href')).toBe('#-guide');
 });
 
 it('should keep automatic and GitHub fragment URLs when a heading starts with NBSP', () => {
