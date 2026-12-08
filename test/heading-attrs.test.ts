@@ -4,6 +4,8 @@ import {load} from 'cheerio';
 import transform from '../src/transform';
 import anchors from '../src/transform/plugins/anchors';
 import includes from '../src/transform/plugins/includes';
+import links from '../src/transform/plugins/links';
+import footnotes from '../src/transform/plugins/footnotes';
 
 const mocksPath = require.resolve('./mocks/link.md');
 const publicPath = '/docs/page.html';
@@ -477,4 +479,69 @@ it('applies heading attributes after unfolding included content', () => {
     expect(result.headings).toEqual([
         {title: 'Included heading', href: `${publicPath}#included-heading`, level: 3},
     ]);
+});
+
+it.each([
+    {plugins: [links, anchors], expected: 'Widget', id: 'widgets'},
+    {plugins: [includes, links, anchors], expected: 'Widget ', id: 'widget-s'},
+])('should preserve the referenced heading label and fragment #$id', ({plugins, expected, id}) => {
+    const {html} = transform('## [](heading-link-title.md)s', {
+        plugins,
+        path: mocksPath,
+        root: dirname(mocksPath),
+    }).result;
+    const heading = load(html)('h2');
+    expect(heading.attr('id')).toBe(id);
+    expect(heading.find('.yfm-anchor').attr('href')).toBe(`#${id}`);
+    heading.find('.yfm-anchor').remove();
+    expect(heading.find('a').text()).toBe(expected);
+    expect(heading.text()).toBe(expected + 's');
+});
+
+it.each(['## Title   {#one}&#160;   {#two}', '{% include [child](./heading-multiple-ids.md) %}'])(
+    'should preserve the NBSP and both IDs in %s',
+    (source) => {
+        const {html} = transform(source, {
+            plugins: [includes, anchors],
+            path: mocksPath,
+            root: dirname(mocksPath),
+            enableMarkdownAttrs: true,
+        }).result;
+        const heading = load(html)('h2');
+        expect(heading.attr('id')).toBe('one');
+        expect(heading.find('[href="#one"]')).toHaveLength(1);
+        expect(heading.find('[href="#two"]')).toHaveLength(1);
+        heading.find('.yfm-anchor').remove();
+        expect(heading.text()).toBe('Title\u00a0');
+    },
+);
+
+it('should preserve the GitHub alias when an included heading shares a file with a footnote', () => {
+    const {html} = transform('{% include [child](./heading-footnote-alias.md) %}', {
+        plugins: [includes, anchors, footnotes],
+        path: mocksPath,
+        root: dirname(mocksPath),
+        enableMarkdownAttrs: true,
+        supportGithubAnchors: true,
+    }).result;
+    const heading = load(html)('h2');
+    expect(heading.attr('id')).toBe('widget');
+    expect(heading.find('.yfm-anchor[id]').attr('href')).toBe('#widget--');
+    heading.find('.yfm-anchor').remove();
+    expect(heading.text()).toBe('Widget');
+});
+
+it.each([
+    ['Page', 'Page', 'Page'],
+    ['**Bold** suffix', 'Bold suffix', '<strong>Bold</strong> suffix'],
+])('should preserve the visible H1 and both title formats for %s', (source, text, htmlTitle) => {
+    const markdown = `# ${source}\u00a0   {#id}`;
+    const options = {plugins: [anchors], enableMarkdownAttrs: true};
+    const visible = transform(markdown, {...options, needTitle: true}).result;
+    const heading = load(visible.html)('h1');
+    expect(heading.find('.yfm-anchor').attr('href')).toBe('#id');
+    heading.find('.yfm-anchor').remove();
+    expect(heading.text()).toBe(text + '\u00a0');
+    expect(visible.title).toBe(source);
+    expect(transform(markdown, {...options, extractTitle: true}).result.title).toBe(htmlTitle);
 });

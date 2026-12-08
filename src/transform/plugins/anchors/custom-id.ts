@@ -6,9 +6,7 @@ import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
 import escapeRegExp from 'lodash/escapeRegExp';
 
-import {CUSTOM_ID_EXCEPTION, CUSTOM_ID_REGEXP, removeCustomId} from '../../heading-id';
-
-import {beforeSpaces, removeHeadingSeparator} from './heading-text';
+import {cleanHeadingText, removeTerminalIds} from './heading-text';
 
 export {
     CUSTOM_ID_REGEXP,
@@ -55,40 +53,6 @@ export const trimHeadingWhitespace = (token: Token) => {
 };
 
 export const removeCustomIds = (token: Token) => {
-    const children = token.children || [];
-    token.content = removeTerminalIds(token.content);
-    let atEnd = true;
-    for (let i = children.length - 1; i >= 0; i--) {
-        const child = children[i];
-        if (atEnd && child.type === 'text') {
-            child.content = removeTerminalIds(child.content, () =>
-                removeHeadingSeparator(children, i - 1),
-            );
-        } else {
-            child.content = removeCustomId(child.content, false);
-        }
-        if ((child.type !== 'text' && child.type !== 'text_special') || child.content.trim()) {
-            atEnd = false;
-        }
-    }
+    token.content = removeTerminalIds(token.content).content;
+    cleanHeadingText(token, true);
 };
-
-function removeTerminalIds(content: string, removePreviousSpaces?: () => void) {
-    if (!content.includes('{')) return content;
-    let end = content.length;
-    let suffix = '';
-    const matches = Array.from(content.matchAll(CUSTOM_ID_REGEXP));
-    let remaining = matches.length;
-    // In "Title {#one}\u00a0 {#two}", keep the NBSP between the IDs.
-    while (remaining) {
-        const match = matches[remaining - 1];
-        const after = content.slice(match.index + match[0].length, end);
-        if (after.trim() || match[0] === CUSTOM_ID_EXCEPTION) break;
-        suffix = after + suffix;
-        end = beforeSpaces(content, match.index);
-        remaining--;
-    }
-    if (end === 0) removePreviousSpaces?.();
-    const prefix = content.slice(0, end);
-    return (remaining ? removeCustomId(prefix, false) : prefix) + suffix;
-}

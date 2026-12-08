@@ -5,11 +5,19 @@ import type {MarkdownItPluginCb} from '../typings';
 import GithubSlugger from 'github-slugger';
 import slugify from 'slugify';
 
+import {isLinkTitleEnv} from '../../document-context-core';
+import {findTitleIndex} from '../../title';
+import {headingInfo} from '../../utils';
 import {isFootnoteBody} from '../../footnote-data';
 
 import {ANCHOR_TITLES} from './constants';
-import {getHeadingTitle, removeHeadingSeparator} from './heading-text';
-import {getCustomIds, hasEmptyShorthandId, removeCustomId, removeCustomIds} from './custom-id';
+import {cleanHeadingText, getAnchorTitle} from './heading-text';
+import {
+    getCustomIds,
+    hasEmptyShorthandId,
+    removeCustomId,
+    trimHeadingWhitespace,
+} from './custom-id';
 
 function createAnchorButtonTokens(
     state: StateCore,
@@ -94,13 +102,24 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
         const lengthsBeforeAttrs = new WeakMap<Token, number>();
         const titlesBeforeAttrs = new WeakMap<Token, string>();
-        const captureHeadingTitles = onHeading((token, inline) => {
-            titlesBeforeAttrs.set(token, getHeadingTitle(inline));
-        });
+        const captureHeadingTitles = (state: StateCore) => {
+            state.tokens.forEach((token, index) => {
+                if (isPageHeading(token)) {
+                    titlesBeforeAttrs.set(token, headingInfo(state.tokens, index).title);
+                }
+            });
+        };
         const captureAttributeSuffixes = onHeading((_token, inline) => {
             const last = inline.children?.at(-1);
             if (last?.type === 'text' && last.content.endsWith(options.rightDelimiter ?? '}')) {
                 lengthsBeforeAttrs.set(last, last.content.length);
+            }
+        });
+        const markParsedSuffix = onHeading((_token, inline) => {
+            const last = inline.children?.at(-1);
+            if (last && last.content.length < (lengthsBeforeAttrs.get(last) ?? 0)) {
+                inline.meta ??= {};
+                inline.meta.parsedHeadingSuffix = true;
             }
         });
         const markEmptyShorthandIds = onHeading((token, inline) => {
@@ -119,9 +138,13 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
             return titlesBeforeAttrs.get(token) ?? visibleTitle;
         };
 
+        const createAnchorTokens = useCommonAnchorButtons
+            ? createAnchorButtonTokens
+            : createAnchorLinkTokens;
+
         const plugin = (state: StateCore) => {
             /* Do not use the plugin if it is included in the file */
-            if (state.env.includes && state.env.includes.length) {
+            if (state.env.includes?.length) {
                 return;
             }
 
@@ -129,12 +152,10 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
             const ids: Record<string, number> = {};
             const tokens = state.tokens;
+            const linkTitle = isLinkTitleEnv(state.env);
+            const titleIndex = extractTitle ? findTitleIndex(tokens) : -1;
             let i = 0;
             const slugger = new GithubSlugger();
-
-            const createAnchorTokens = useCommonAnchorButtons
-                ? createAnchorButtonTokens
-                : createAnchorLinkTokens;
 
             while (i < tokens.length) {
                 const token = tokens[i];
@@ -142,30 +163,27 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
                 if (isHeading) {
                     const inlineToken = tokens[i + 1];
-                    const title = getHeadingTitle(inlineToken, 'anchor');
-                    removeParsedSeparator(inlineToken, lengthsBeforeAttrs);
-                    let id = String(token.attrGet('id') ?? '');
-                    let ghId: string;
+                    const title = getAnchorTitle(inlineToken);
 
                     if (!title) {
                         log.warn(`Header without title${path ? ` in ${formatPath(path)}` : ''}`);
                     }
 
-                    if (token.tag === 'h1' && extractTitle) {
-                        const customIds = getCustomIds(inlineToken.content);
-                        if (customIds) {
-                            token.attrSet('id', customIds[0]);
-                        }
-                        removeCustomIds(tokens[i + 1]);
+                    const extractH1 = token.tag === 'h1' && extractTitle;
+                    const customIds = updateHeadingText(
+                        inlineToken,
+                        extractH1,
+                        linkTitle || i === titleIndex,
+                    );
+                    if (customIds) token.attrSet('id', customIds[0]);
+                    if (extractH1) {
                         i += 3;
                         continue;
                     }
 
-                    const customIds = getCustomIds(inlineToken.content);
-                    if (customIds) {
-                        id = customIds[0];
-                        removeCustomIds(tokens[i + 1]);
-                    } else {
+                    let id = String(token.attrGet('id') ?? '');
+                    let ghId: string;
+                    if (!customIds) {
                         // Preserve existing automatic URLs when includes ran before attributes.
                         const slugTitle = getSlugTitle(token, title);
                         id ||= slugify(slugTitle, {
@@ -242,6 +260,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
         const hasAttributes = insertOptionalRule('after', 'curly_attributes', 'anchors', plugin);
         if (hasAttributes) {
+            md.core.ruler.after('curly_attributes', 'mark_parsed_heading_suffix', markParsedSuffix);
             md.core.ruler.before(
                 'curly_attributes',
                 'capture_heading_suffixes',
@@ -274,18 +293,27 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
     return index;
 }
 
+function updateHeadingText(inline: Token, extractH1: boolean | undefined, forTitle: boolean) {
+    const ids = getCustomIds(inline.content);
+    const stripIds = Boolean(ids || extractH1);
+    if (stripIds) inline.content = removeCustomId(inline.content);
+    if (forTitle) {
+        if (stripIds) {
+            inline.children?.forEach((child) => {
+                child.content = removeCustomId(child.content, false);
+            });
+        }
+        trimHeadingWhitespace(inline);
+    } else {
+        cleanHeadingText(inline, stripIds);
+    }
+    return ids;
+}
+
 function onHeading(visit: (heading: Token, inline: Token) => void) {
     return (state: StateCore) => {
         state.tokens.forEach((token, index) => {
             if (isPageHeading(token)) visit(token, state.tokens[index + 1]);
         });
     };
-}
-
-function removeParsedSeparator(inline: Token, lengthsBeforeAttrs: WeakMap<Token, number>) {
-    const children = inline.children || [];
-    const last = children.at(-1);
-    if (last && last.content.length < (lengthsBeforeAttrs.get(last) ?? 0)) {
-        removeHeadingSeparator(children, children.length - 1);
-    }
 }

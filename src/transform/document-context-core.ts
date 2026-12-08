@@ -23,6 +23,7 @@ type Context = {
 };
 
 const contexts = new WeakMap<MarkdownIt, Context>();
+const linkTitleEnvs = new WeakSet<ParserEnv>();
 const services = new WeakMap<ParserEnv, Services>();
 const fragments = new WeakMap<ParsedDocumentFragment, {md: MarkdownIt; contributions: ParserEnv}>();
 const generateCheckboxNamespace = createIDGeneratorByStrategy('random');
@@ -311,6 +312,10 @@ function prepareMetaMerge(parent: ParserEnv, child: ParserEnv): Partial<Document
     return updates;
 }
 
+export function isLinkTitleEnv(env: ParserEnv) {
+    return linkTitleEnvs.has(env);
+}
+
 export function parseChildDocumentResult(
     md: MarkdownIt,
     source: string,
@@ -337,6 +342,9 @@ export function parseChildDocumentResult(
         delete child['has-yfm-cut'];
         delete child['has-yfm-file'];
         child.included = {...parent.included};
+        if (options.purpose === 'reference' && options.disableTitleRefSubstitution) {
+            linkTitleEnvs.add(child);
+        }
         services.set(child, getDocumentServices(parent));
         const tokens = withDocumentEnv(md, child, () => {
             const prepared = prepare ? prepare(source) : source;

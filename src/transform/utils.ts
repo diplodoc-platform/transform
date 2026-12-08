@@ -2,7 +2,6 @@ import type {Token} from 'markdown-it' with {'resolution-mode': 'import'};
 
 import {formatHref, parseHref} from '@diplodoc/utils';
 
-import {getHeadingTitle} from './plugins/anchors/heading-text';
 import {matchesCustomHeadingId} from './heading-id';
 import {isFootnoteBody} from './footnote-data';
 
@@ -79,9 +78,27 @@ function matchesBlockId(tokens: Token[], index: number, id: string): boolean {
 }
 
 export function headingInfo(tokens: Token[], idx: number) {
+    const openToken = tokens[idx];
+    const inlineToken = tokens[idx + 1];
+
+    let title = '',
+        i = 0;
+    while (inlineToken.children && i < inlineToken.children.length) {
+        const token = inlineToken.children[i];
+
+        if (token.type === 'text' || token.type === 'text_special') {
+            title += token.content;
+        }
+
+        i++;
+    }
+
+    const level = Number.parseInt(openToken.tag.slice(1), 10);
+    title ||= inlineToken.content;
+
     return {
-        level: Number.parseInt(tokens[idx].tag.slice(1), 10),
-        title: getHeadingTitle(tokens[idx + 1]),
+        level,
+        title,
     };
 }
 
