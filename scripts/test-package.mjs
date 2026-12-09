@@ -912,7 +912,7 @@ assert.match(html, /hljs-keyword/);
         });
         browser.window.eval(result.outputFiles[0].text);
         browser.window.close();
-        buildSync({
+        const styles = buildSync({
             stdin: {
                 contents: `import '@diplodoc/transform/styles${variant}';`,
                 resolveDir: consumerRoot,
@@ -922,6 +922,12 @@ assert.match(html, /hljs-keyword/);
             outdir: join(consumerRoot, 'browser-styles'),
             write: false,
         });
+        if (variant === '' || variant === '/yfm-only') {
+            const hasNotes = styles.outputFiles.some((file) =>
+                file.text.includes('.yfm-note-title'),
+            );
+            assert.equal(hasNotes, variant === '', `Note styles in /styles${variant}`);
+        }
     }
     const sass = projectRequire('sass');
     verifyInlineSyntaxGraph(consumerRoot, buildSync, sass, projectRequire('css').parse);
