@@ -89,15 +89,20 @@ jobs:
         id: prepared
         if: >-
           github.repository_owner == 'diplodoc-platform' &&
-          github.event.pull_request.user.login == 'diplodoc-bot' &&
+          (github.event.pull_request.user.login == 'diplodoc-bot' ||
+           (github.event.pull_request.user.login == 'diplodoc-app[bot]' &&
+            github.event.pull_request.user.id == 238451397)) &&
           github.event.pull_request.base.ref == 'master' &&
           github.event.pull_request.head.repo.full_name == github.repository
         run: |
-          if [[ "$HEAD_REF" =~ ^codex/dependency-group-[a-f0-9]{24}$ ]]; then
+          if [[ "$HEAD_REF" =~ ^codex/dependency-group-[a-f0-9]{24}$ ]] ||
+             [[ "$PR_AUTHOR" == 'diplodoc-app[bot]' &&
+                "$HEAD_REF" =~ ^codex/dependency-group-(alignment-[a-f0-9]{24}|reconcile-[1-9][0-9]*-[a-f0-9]{40})$ ]]; then
             echo 'eligible=true' >> "$GITHUB_OUTPUT"
           fi
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       - name: Export deep verification decision
         id: decision
         if: >-
