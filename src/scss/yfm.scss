@@ -1,4 +1,5 @@
 @use 'yfm-base';
+@use 'note';
 
 @forward '@diplodoc/cut-extension/runtime';
 @forward '@diplodoc/file-extension/runtime';
