@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.0.1](https://github.com/diplodoc-platform/transform/compare/v5.0.0...v5.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **anchors:** preserve heading text when removing explicit IDs ([#1244](https://github.com/diplodoc-platform/transform/issues/1244)) ([3e37d82](https://github.com/diplodoc-platform/transform/commit/3e37d82e8aa2a1a91bf0f30b01bf7171ca57ddab))
+* **code:** avoid bundling a second Markdown-it parser ([#1234](https://github.com/diplodoc-platform/transform/issues/1234)) ([e0bd62b](https://github.com/diplodoc-platform/transform/commit/e0bd62bfccc32711100d89b9f1f59b3b16b15941))
+* explain how to migrate legacy image sizes ([ca8f8a0](https://github.com/diplodoc-platform/transform/commit/ca8f8a06138b3abc9d3af6df0eec331edec47fba))
+* **playground:** render Markdown from Transform 5 tokens ([410e620](https://github.com/diplodoc-platform/transform/commit/410e62024fd31dd303b58d0540b152c58d0444d2))
+* **portable:** render unexpanded includes as Markdown ([#1242](https://github.com/diplodoc-platform/transform/issues/1242)) ([a270570](https://github.com/diplodoc-platform/transform/commit/a27057076e73785fa984196bafedecf2a983c182))
+* **sanitize:** support browser builds without Node.js polyfills ([#1235](https://github.com/diplodoc-platform/transform/issues/1235)) ([2604755](https://github.com/diplodoc-platform/transform/commit/260475501021f7b2bc1b06d6148d96e334f2f057))
+* **styles:** exclude notes from the yfm-only stylesheet ([#1247](https://github.com/diplodoc-platform/transform/issues/1247)) ([66f150f](https://github.com/diplodoc-platform/transform/commit/66f150fa259833185cc97ef72ec21507afa228c3))
+* **table:** render multiline row attributes ([99608aa](https://github.com/diplodoc-platform/transform/commit/99608aa476a5695848f95f3cb4d24167c544e93c))
+* **transform:** preserve include CSP and validate token subsets in linear time ([df58885](https://github.com/diplodoc-platform/transform/commit/df58885251f745f2bed8a9333dd4f40c1dd1a77d))
+
 ## [5.0.0](https://github.com/diplodoc-platform/transform/compare/v4.79.0...v5.0.0) (2026-11-26)
 
 
