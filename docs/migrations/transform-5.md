@@ -63,9 +63,12 @@ Use your own synchronous `sanitize` callback before inserting output from
 `/portable/minimal` into the DOM. You can opt into a diagnostic for unsanitized
 output with `warnOnUnsanitizedHtml: true`. See the [browser entry guide](browser-entry.md).
 
-If browser rendering fails, for example on an unexpanded include, display the
-source as text and keep your application’s existing error reporting in the catch
-handler. The standard browser entry sanitizes the HTML in this example:
+Portable entries render unexpanded include markers as ordinary Markdown. Expand
+includes on the host to render the referenced file contents.
+
+If the renderer or one of your plugins throws, fall back to displaying the
+source as text and report the error. The standard browser entry sanitizes the
+rendered HTML in this example.
 
 ```ts
 import transform from '@diplodoc/transform/portable';
@@ -85,11 +88,10 @@ function renderPreview(
 ```
 
 If the caller requires an HTML string, escape the fallback source as HTML text
-before returning it. Test the component that displays the result: put
-`{% include [part](part.md) %}` and `<i data-probe>text</i>` in separate paragraphs (with a blank line between them).
-The fallback must show the literal tag without creating an `i[data-probe]`
-element. Repeat with an unrelated renderer error, then confirm that valid
-Markdown still renders as HTML.
+before returning it. Verify the fallback with a renderer that throws and an input
+containing `<i data-probe>text</i>`. The fallback must display the tag as text.
+Check that normal Markdown, including unexpanded includes, takes the regular
+rendering path.
 
 Transform uses markdown-it 15. Hosts supplying their own MarkdownIt instance or
 plugins should validate their actual parser and type versions, registration order,

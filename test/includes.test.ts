@@ -5,6 +5,7 @@ import {describe, expect, test, vi} from 'vitest';
 
 import transform from '../src/transform';
 import includes from '../src/transform/plugins/includes';
+import {createIncludeRegExp} from '../src/transform/plugins/includes/syntax';
 import yfmlint from '../src/transform/yfmlint';
 import {log} from '../src/transform/log';
 
@@ -23,6 +24,17 @@ const transformYfm = (text: string) => {
     });
     return html;
 };
+
+test('include matching uses independent RegExp instances', () => {
+    const first = createIncludeRegExp();
+    const second = createIncludeRegExp();
+    expect(first).not.toBe(second);
+    expect(first.exec('{% include notitle [Title](part.md#heading) %}')?.slice(1)).toEqual([
+        'notitle',
+        'Title',
+        'part.md#heading',
+    ]);
+});
 
 describe('Includes', () => {
     beforeEach(() => {

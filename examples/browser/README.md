@@ -32,6 +32,6 @@ The minimal selector displays the generated HTML as text. `/portable/minimal`
 contains no built-in sanitizer and returns unsanitized HTML without a
 `sanitize` callback. Supply your application's own sanitizer before inserting
 its output into the DOM.
-Filesystem includes fail with a pre-expansion message; templates remain literal.
+Unexpanded include markers render as Markdown. To render included file contents, expand them on the host first. Other template expressions remain literal.
 See [the browser migration guide](../../docs/migrations/browser-entry.md) for the
 closed option contract, typed plugins and strict browser TypeScript settings.

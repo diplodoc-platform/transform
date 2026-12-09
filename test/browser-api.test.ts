@@ -15,7 +15,6 @@ import standard, {
 import minimal, {createParser as createMinimalParser} from '../src/transform/browser/minimal';
 import {log} from '../src/transform/browser/diagnostics';
 import nodeLog from '../src/transform/log';
-import {createIncludeRegExp} from '../src/transform/plugins/includes/syntax';
 
 beforeEach(() => {
     log.clear();
@@ -37,6 +36,46 @@ test.each([standard, minimal])(
             'class="custom"',
         );
         expect(nodeLog.isEmpty()).toBe(true);
+    },
+);
+
+test.each([standard, minimal])(
+    'renders pasted includes as ordinary Markdown without fetching their targets',
+    (transform) => {
+        const directive = '{% include notitle [**label**](https://example.com/child.md) %}';
+        const fetch = vi.fn();
+        vi.stubGlobal('fetch', fetch);
+
+        try {
+            for (const prefix of ['', '> ', '- ']) {
+                const source = ['**Before**', prefix + directive, '**After**'].join('\n\n');
+                const {result, logs} = transform(source);
+
+                expect(result.html).toContain(
+                    '{% include notitle <a href="https://example.com/child.md"><strong>label</strong></a> %}',
+                );
+                expect(result.html).toContain('<strong>Before</strong>');
+                expect(result.html).toContain('<strong>After</strong>');
+                expect(logs.warn).toEqual([]);
+                expect(logs.error).toEqual([]);
+            }
+            expect(fetch).not.toHaveBeenCalled();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    },
+);
+
+test.each([createParser, createMinimalParser])(
+    'should preserve materialized include markers around formatted content',
+    (makeParser) => {
+        const parser = makeParser();
+        const source = '{% included (child.md) %}\n**Body**\n{% endincluded %}';
+        const html = parser.compileDocument(parser.parseDocument(source));
+
+        expect(html).toContain('{% included (child.md) %}');
+        expect(html).toContain('<strong>Body</strong>');
+        expect(html).toContain('{% endincluded %}');
     },
 );
 
@@ -138,7 +177,7 @@ test('minimal rejects enabling an unavailable builtin before caller setup', () =
     );
 });
 
-test('browser preset:none installs the guard and typed caller setup exactly once with the exact ID generator', () => {
+test('browser preset:none keeps typed caller setup and the exact ID generator', () => {
     const generateID = vi.fn(() => 'fixed');
     const rules = vi.fn();
     const setup = vi.fn((md: MarkdownIt, _settings: undefined, context) => {
@@ -153,12 +192,12 @@ test('browser preset:none installs the guard and typed caller setup exactly once
         },
     });
     expect(setup).toHaveBeenCalledOnce();
-    expect(() => parser.parseDocument('{% include [part](part.md) %}')).toThrow(
-        BrowserUnsupportedFeatureError,
-    );
-    expect(rules).not.toHaveBeenCalled();
-    expect(parser.compileDocument(parser.parseDocument('text'))).toBe('<p>text</p>\n');
+    const include = parser.parseDocument('{% include [part](part.md) %}');
+    expect(parser.compileDocument(include)).toContain('{% include <a href="part.md">part</a> %}');
     expect(rules).toHaveBeenCalledOnce();
+    expect(parser.compileDocument(parser.parseDocument('text'))).toBe('<p>text</p>\n');
+    expect(rules).toHaveBeenCalledTimes(2);
+    expect(setup).toHaveBeenCalledOnce();
     expect(generateID).not.toHaveBeenCalled();
 });
 
@@ -181,25 +220,19 @@ test('both browser entries share genuine same-native-parser capsules without adm
     expect(fragment.tokens[1].content).toBe('child');
 });
 
-test('include matching is one canonical grammar with fresh mutable RegExp instances', () => {
-    const first = createIncludeRegExp();
-    const second = createIncludeRegExp();
-    expect(first).not.toBe(second);
-    expect(first.exec('{% include notitle [Title](part.md#heading) %}')?.slice(1)).toEqual([
-        'notitle',
-        'Title',
-        'part.md#heading',
-    ]);
-    for (const source of ['{% include [part](part.md) %}', '{%include[part](part.md)%}']) {
-        expect(() => standard(source)).toThrow(BrowserUnsupportedFeatureError);
-    }
-    for (const source of [
-        'prefix {% include [part](part.md) %}',
-        '\\{% include [part](part.md) %}',
-        '`{% include [part](part.md) %}`',
-    ]) {
-        expect(() => standard(source)).not.toThrow();
-    }
+test('standard renders copied include syntax in a YFM table cell', () => {
+    const source = '#|\n|| {% include [part](part.md) %} ||\n|#';
+    const html = standard(source).result.html;
+    expect(html).toContain('<table');
+    expect(html).toContain('{% include <a href="part.md">part</a> %}');
+});
+
+test.each([standard, minimal])('keeps fenced include examples as code', (transform) => {
+    const source = '```md\n{% include [part](part.md) %}\n```';
+    const html = transform(source).result.html;
+    expect(html).toContain('<code');
+    expect(html).toContain('{% include [part](part.md) %}');
+    expect(html).not.toContain('href="part.md"');
 });
 
 test.each([
@@ -294,16 +327,13 @@ test('minimal rejects an invalid unsanitized HTML warning setting', () => {
     ).toThrow('Invalid browser option "warnOnUnsanitizedHtml"');
 });
 
-test('minimal preserves the guard and propagates sanitizer failures', () => {
+test('minimal propagates sanitizer failures for ordinary Markdown, including pasted includes', () => {
     const failure = new Error('Application sanitization failed');
     const sanitize = vi.fn(() => {
         throw failure;
     });
-    expect(() => minimal('{% include [part](part.md) %}')).toThrow(BrowserUnsupportedFeatureError);
-    expect(() => minimal('{% include [part](part.md) %}', {sanitize})).toThrow(
-        BrowserUnsupportedFeatureError,
-    );
-    expect(sanitize).not.toHaveBeenCalled();
+    expect(() => minimal('{% include [part](part.md) %}', {sanitize})).toThrow(failure);
+    expect(sanitize).toHaveBeenCalledOnce();
     expect(() => minimal('text', {sanitize})).toThrow(failure);
     expect(() =>
         Reflect.apply(minimal, undefined, ['text', {sanitize: () => Promise.reject(failure)}]),

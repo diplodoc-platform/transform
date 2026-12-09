@@ -127,7 +127,7 @@ consumer integration validation remain separate release checks.
 The manual suite also exercises a batch of ordinary root documents, opaque tables
 inside directive containers, scope lookup after existing colon Notes, unproved
 marker filtering, genuine refused migration proofs, and the image proof budget.
-Two browser guard cases use supported `allowHTML:false` options for repeated
+Two portable Markdown cases use supported `allowHTML:false` options for repeated
 incomplete tags and quoted multiline include-like text. The original 17 cases and
 thresholds remain unchanged. Cold deeply malformed HTML can exhaust recursive DOM
 serialization in historical and current packages; that failure remains visible,

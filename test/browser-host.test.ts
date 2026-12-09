@@ -6,10 +6,7 @@ import nodeSanitize, {defaultOptions} from '../src/transform/sanitize';
 import nodeLog from '../src/transform/log';
 import nodeParser from '../src/transform/md';
 import {createParser} from '../src/transform/parser-core';
-import {resolvePluginConfiguration} from '../src/transform/plugin-registry-core';
 import {createBrowserHost} from '../src/transform/browser/host';
-import {BrowserUnsupportedFeatureError} from '../src/transform/browser/errors';
-import meta from '../src/transform/plugins/meta';
 import {createSanitizer} from '../src/transform/sanitize-core';
 import {browserCss} from '../src/transform/browser/css';
 import {cssAdapter} from '../src/transform/css/adapter';
@@ -107,62 +104,8 @@ test('browser helpers retain canonical capsule ownership and plain native fallba
     expect(log.isEmpty()).toBe(true);
 });
 
-test('browser guard is outside feature IDs, installed once, and retained for preset:none', () => {
-    const calls = vi.fn();
-    const host = createBrowserHost(
-        [],
-        (options) => resolvePluginConfiguration(options, []),
-        browserSanitize,
-    );
-    const install = vi.fn(host.installGuard);
-    host.installGuard = install;
-    const parser = createParser(
-        {
-            pluginConfiguration: {
-                preset: 'none',
-                plugins: [
-                    {id: 'caller', plugin: (md) => md.core.ruler.before('block', 'caller', calls)},
-                ],
-            },
-        },
-        host,
-    );
-    expect(install).toHaveBeenCalledTimes(1);
-    expect(() => parser.parseDocument('{% included (child.md) %}')).toThrow(
-        'Unsupported browser feature',
-    );
-    expect(calls).toHaveBeenCalledTimes(1);
-    const clean = parser.parseDocument('safe');
-    expect(parser.compileDocument(clean)).toContain('safe');
-    expect(calls).toHaveBeenCalledTimes(2);
-    expect(install).toHaveBeenCalledTimes(1);
-});
-
-test('browser source positions survive frontmatter and native CRLF normalization', () => {
-    const parser = createParser(
-        {},
-        createBrowserHost([meta], () => undefined, browserSanitize),
-    );
-    try {
-        parser.parseDocument(
-            '---\r\nlabel: retained\r\n---\r\n\r\n> {% included (child.md) %}',
-            (env) => {
-                env.path = 'normalized.md';
-            },
-        );
-        throw new Error('Expected guard failure');
-    } catch (error) {
-        expect(error).toBeInstanceOf(BrowserUnsupportedFeatureError);
-        if (error instanceof BrowserUnsupportedFeatureError) {
-            expect(error.location).toEqual({path: 'normalized.md', line: 5, column: 3});
-        }
-    }
-    expect(parser.parseDocument('safe').env.meta).toEqual({});
-});
-
-test('Node host does not install a browser guard or change its current default attrs', () => {
+test('Node host keeps its default attributes policy', () => {
     const parser = nodeParser({plugins: [], preprocessors: []});
-    expect(() => parser.parseDocument('{% included (child.md) %}')).not.toThrow();
     expect(parser.compileDocument(parser.parseDocument('# Heading {#stable}'))).not.toContain(
         'id="stable"',
     );

@@ -76,8 +76,8 @@ string as the document HTML and propagates callback errors.
 **Without `sanitize`, minimal returns unsanitized HTML.** Pass your own HTML and
 CSS policy before inserting any rendered output into the DOM. `sanitizeOptions`
 alone only describes settings for a callback and does not sanitize the output.
-The content guard and default Markdown HTML escaping still run. They do not
-sanitize the output of plugins or highlighters.
+The usual Markdown HTML escaping rules still apply. The application policy covers
+HTML emitted by plugins and highlighters.
 
 For development, set `warnOnUnsanitizedHtml: true` on minimal to record a warning
 when it compiles nonempty HTML without a callback. The warning is off by default.
@@ -174,8 +174,8 @@ Only import callbacks verified for browser bundling. Node helpers such as
 reserved even in the minimal entry.
 
 Builtin installation order and dependency/ordering constraints remain shared.
-`preset:'none'` removes feature callbacks while keeping core repairs and the content
-guard. The final HTML policy is selected by the entry and, in minimal, the
+`preset:'none'` removes feature callbacks while keeping core repairs.
+The final HTML policy is selected by the entry and, in minimal, the
 application callback. Browser diagnostics belong to each document and are
 returned as detached snapshots, with plain labels. Use the browser entry's
 `createDiagnosticCollector()` and `diagnostics` option for explicit build history;
@@ -185,11 +185,14 @@ A supplied ID generator retains its state across parser reuse.
 
 ## Host preparation and document ownership
 
-Filesystem includes and materialized include markers recognized outside protected
-code, escaping, HTML comments/attributes or other literal examples fail explicitly
-with a source location and host pre-expansion alternative. Browser transformation
-does not run Liquid, YFMLint, image copying, SVG file optimization or link-title
-lookups. `{{ value }}` stays literal. Relative image/link URLs stay URLs; DOM
+Portable entries parse unexpanded `{% include %}`, `{% included %}`, and
+`{% endincluded %}` as ordinary Markdown. For example, a link label inside an
+include marker can become a rendered link. The entries perform no file or
+network access. To render referenced content, expand the include on the host
+before calling Transform.
+
+Browser transformation does not run Liquid, YFMLint, image copying, SVG file
+optimization or link-title lookups. `{{ value }}` stays literal. Relative image/link URLs stay URLs; DOM
 insertion may then load allowed resources normally.
 
 `createParser` uses the same owned document lifecycle as Node. Compile the handle
