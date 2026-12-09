@@ -4,11 +4,43 @@ import {load} from 'cheerio';
 import transform from '../src/transform';
 import anchors from '../src/transform/plugins/anchors';
 import includes from '../src/transform/plugins/includes';
+import links from '../src/transform/plugins/links';
 
 const mocksPath = require.resolve('./mocks/link.md');
 const publicPath = '/docs/page.html';
 
 describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enableMarkdownAttrs) => {
+    it.each([
+        ['&#160;Before **bold** after&#160;   {#id}', '\u00a0Before bold after\u00a0', 'id'],
+        ['Title   {#id}&#32;', 'Title ', 'id'],
+        ['{#id}   Title', '   Title', 'id'],
+        ['Title [{#T}]   {#id}', 'Title [{#T}]', 'id'],
+        ['Title   {#one}&#160;   {#two}', 'Title\u00a0', 'one'],
+    ])('should preserve the text and explicit anchor in %s', (source, text, id) => {
+        const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
+        const heading = load(html)('h2');
+        expect(heading.attr('id')).toBe(id);
+        expect(heading.find(`.yfm-anchor[href="#${id}"]`)).toHaveLength(1);
+        heading.find('.yfm-anchor').remove();
+        expect(heading.text()).toBe(text);
+    });
+
+    it.each([
+        ['`{#x}`', 'code', '{#x}'],
+        ['<span title="{#x}">label</span>', 'span[title="{#x}"]', 'label'],
+    ])('should preserve %s and both existing anchors', (source, selector, text) => {
+        const {html} = transform(`## Use ${source} syntax {#id}`, {
+            plugins: [anchors],
+            enableMarkdownAttrs,
+            allowHTML: true,
+        }).result;
+        const heading = load(html)('h2');
+        expect(heading.attr('id')).toBe('x');
+        expect(heading.find('.yfm-anchor[href="#x"]')).toHaveLength(1);
+        expect(heading.find('.yfm-anchor[id="id"][href="#id"]')).toHaveLength(1);
+        expect(heading.find(selector).text()).toBe(text);
+    });
+
     it.each([
         ['Install **CLI** tool', 'Install CLI tool', 'Install CLI tool'],
         // The existing anchor-label helper omits inline code; this change preserves that policy.
@@ -34,6 +66,29 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
             expect(result.headings[0].href).toBe(`${publicPath}#section`);
         }
     });
+});
+
+it('should use the inline code as the anchor label when it is the entire heading', () => {
+    const {html} = transform('## `CLI`  {#id}', {
+        plugins: [anchors],
+        enableMarkdownAttrs: true,
+    }).result;
+    const heading = load(html)('h2#id');
+    expect(heading.find('code').text()).toBe('CLI');
+    expect(heading.find('.yfm-anchor[href="#id"] .visually-hidden').text()).toBe('CLI');
+});
+
+it('should keep the link title and generated anchor when a referenced heading has an explicit ID', () => {
+    const {html} = transform('## [](heading-link-title.md)s', {
+        plugins: [links, anchors],
+        path: mocksPath,
+        root: dirname(mocksPath),
+        enableMarkdownAttrs: false,
+    }).result;
+    const heading = load(html)('h2');
+    expect(heading.attr('id')).toBe('widgets');
+    heading.find('.yfm-anchor').remove();
+    expect(heading.text()).toBe('Widgets');
 });
 
 describe.each([false, true])('Heading attributes (includes=%s)', (withIncludes) => {
@@ -408,4 +463,19 @@ it('applies heading attributes after unfolding included content', () => {
     expect(result.headings).toEqual([
         {title: 'Included heading', href: `${publicPath}#included-heading`, level: 3},
     ]);
+});
+
+it.each([
+    ['Page', 'Page', 'Page'],
+    ['**Bold** suffix', 'Bold suffix', '<strong>Bold</strong> suffix'],
+])('should preserve the visible H1 and both title formats for %s', (source, text, htmlTitle) => {
+    const markdown = `# ${source}\u00a0   {#id}`;
+    const options = {plugins: [anchors], enableMarkdownAttrs: true};
+    const visible = transform(markdown, {...options, needTitle: true}).result;
+    const heading = load(visible.html)('h1');
+    expect(heading.find('.yfm-anchor').attr('href')).toBe('#id');
+    heading.find('.yfm-anchor').remove();
+    expect(heading.text()).toBe(text + '\u00a0');
+    expect(visible.title).toBe(source);
+    expect(transform(markdown, {...options, extractTitle: true}).result.title).toBe(htmlTitle);
 });

@@ -7,6 +7,8 @@ import slugify from 'slugify';
 
 import {isFootnoteBody} from '../../footnote-data';
 import {headingInfo} from '../../utils';
+import {isLinkTitleEnv} from '../../document-context-core';
+import {findTitleIndex} from '../../title';
 
 import {ANCHOR_TITLES} from './constants';
 import {
@@ -128,6 +130,10 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
             return titlesBeforeAttrs.get(token) ?? visibleTitle;
         };
 
+        const createAnchorTokens = useCommonAnchorButtons
+            ? createAnchorButtonTokens
+            : createAnchorLinkTokens;
+
         const plugin = (state: StateCore) => {
             /* Do not use the plugin if it is included in the file */
             if (state.env.includes && state.env.includes.length) {
@@ -138,22 +144,23 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
             const ids: Record<string, number> = {};
             const tokens = state.tokens;
+            const titleIndex = extractTitle ? findTitleIndex(tokens) : -1;
+            const linkTitle = isLinkTitleEnv(state.env);
             let i = 0;
             const slugger = new GithubSlugger();
-
-            const createAnchorTokens = useCommonAnchorButtons
-                ? createAnchorButtonTokens
-                : createAnchorLinkTokens;
 
             while (i < tokens.length) {
                 const token = tokens[i];
                 const isHeading = isPageHeading(token);
 
                 if (isHeading) {
-                    trimHeadingWhitespace(tokens[i + 1]);
-                    const {title, level} = headingInfo(tokens, i);
-
                     const inlineToken = tokens[i + 1];
+                    const {title, customIds, extractH1} = prepareHeading(
+                        tokens,
+                        i,
+                        extractTitle,
+                        linkTitle || i === titleIndex,
+                    );
                     let id = String(token.attrGet('id') ?? '');
                     let ghId: string;
 
@@ -161,20 +168,14 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
                         log.warn(`Header without title${path ? ` in ${formatPath(path)}` : ''}`);
                     }
 
-                    if (level < 2 && extractTitle) {
-                        const customIds = getCustomIds(inlineToken.content);
-                        if (customIds) {
-                            token.attrSet('id', customIds[0]);
-                        }
-                        removeCustomIds(tokens[i + 1]);
+                    if (extractH1) {
+                        if (customIds) token.attrSet('id', customIds[0]);
                         i += 3;
                         continue;
                     }
 
-                    const customIds = getCustomIds(inlineToken.content);
                     if (customIds) {
                         id = customIds[0];
-                        removeCustomIds(tokens[i + 1]);
                     } else {
                         // Preserve existing automatic URLs when includes ran before attributes.
                         const slugTitle = getSlugTitle(token, title);
@@ -277,4 +278,50 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
     };
 
     return index;
+}
+
+function prepareHeading(
+    tokens: Token[],
+    index: number,
+    extractTitle: boolean | undefined,
+    forTitle: boolean,
+) {
+    const inline = tokens[index + 1];
+    const customIds = getCustomIds(inline.content);
+    const title = getAnchorTitle(inline);
+    const level = Number.parseInt(tokens[index].tag.slice(1), 10);
+    const extractH1 = level < 2 && extractTitle;
+    if (!customIds || forTitle) trimHeadingWhitespace(inline);
+
+    if (customIds || extractH1) {
+        const rawTitle = removeCustomId(inline.content);
+        if (customIds && !forTitle) {
+            removeCustomIds(inline);
+        } else {
+            // Extracted titles and link labels keep their original whitespace rules.
+            inline.children?.forEach((child) => {
+                child.content = removeCustomId(child.content, false);
+            });
+            trimHeadingWhitespace(inline);
+        }
+        // Raw content supplies page titles. Children keep the spaces used for display.
+        inline.content = rawTitle;
+    }
+    return {title, customIds, extractH1};
+}
+
+function getAnchorTitle(inline: Token) {
+    const children = inline.children ?? [];
+    let title = '';
+    for (const [index, child] of children.entries()) {
+        if (child.type === 'text_special') {
+            title += child.content;
+        } else if (child.type === 'text') {
+            let text = child.content;
+            if (index === 0) text = text.trimStart();
+            if (index === children.length - 1) text = text.trimEnd();
+            title += text;
+        }
+    }
+    return title || inline.content;
 }
