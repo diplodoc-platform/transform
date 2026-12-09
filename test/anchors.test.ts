@@ -2,7 +2,11 @@ import {dirname} from 'path';
 import dedent from 'ts-dedent';
 import MarkdownIt from 'markdown-it';
 
-import {removeCustomIds} from '../src/transform/plugins/anchors/custom-id';
+import {
+    CUSTOM_ID_REGEXP,
+    removeCustomId,
+    removeCustomIds,
+} from '../src/transform/plugins/anchors/custom-id';
 import includes from '../src/transform/plugins/includes';
 import anchors from '../src/transform/plugins/anchors';
 import {log} from '../src/transform/log';
@@ -376,11 +380,38 @@ describe('removeCustomIds', () => {
         expect(md.renderer.renderInline(inline.children ?? [], md.options, {})).toBe(expected);
     });
 
+    it('should preserve the formula in a math_inline token', () => {
+        const math = new MarkdownIt.Token('math_inline', 'math', 0);
+        math.content = String.raw`\href{#x} {z}`;
+        const inline = new MarkdownIt.Token('inline', '', 0);
+        inline.content = `$${math.content}$ {#id}`;
+        inline.children = [math];
+
+        removeCustomIds(inline);
+        expect(math.content).toBe(String.raw`\href{#x} {z}`);
+    });
+
     it('should remove a separator split across character reference tokens', () => {
         const parser = new MarkdownIt().disable('text_join');
         const [inline] = parser.parseInline('Title&#160;&#32;   {#id}', {});
         removeCustomIds(inline);
         expect(inline.children?.map((child) => child.content).join('')).toBe('Title\u00a0');
+    });
+
+    it('should remove IDs even if a caller advanced the exported regular expression', () => {
+        const source = '{#id} Title';
+        const [inline] = md.parseInline(source, {});
+        try {
+            CUSTOM_ID_REGEXP.lastIndex = source.length;
+            removeCustomIds(inline);
+            expect(inline.content).toBe(' Title');
+            expect(inline.children?.[0].content).toBe(' Title');
+
+            CUSTOM_ID_REGEXP.lastIndex = source.length;
+            expect(removeCustomId(source)).toBe('Title');
+        } finally {
+            CUSTOM_ID_REGEXP.lastIndex = 0;
+        }
     });
 
     it('should preserve raw boundary spaces', () => {

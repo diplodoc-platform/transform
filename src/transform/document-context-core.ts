@@ -312,6 +312,11 @@ function prepareMetaMerge(parent: ParserEnv, child: ParserEnv): Partial<Document
     return updates;
 }
 
+/**
+ * Check whether headings in this document supply link labels.
+ * @param env - The current parser environment.
+ * @returns True when the parser reads a referenced document for its title.
+ */
 export function isLinkTitleEnv(env: ParserEnv) {
     return linkTitleEnvs.has(env);
 }

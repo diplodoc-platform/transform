@@ -52,6 +52,7 @@ export const trimHeadingWhitespace = (token: Token) => {
     }
 };
 
+const customIdPattern = new RegExp(CUSTOM_ID_REGEXP);
 const terminalId = new RegExp(CUSTOM_ID_REGEXP.source + '$');
 
 // markdown-editor uses this to parse headings. Coordinate behavior changes with the markdown-editor maintainers.
@@ -65,7 +66,10 @@ export const removeCustomIds = (token: Token) => {
     const children = token.children ?? [];
     for (let i = children.length - 1; i >= 0; i--) {
         const child = children[i];
-        if (child.type !== 'text' && child.type !== 'text_special') tail.terminal = false;
+        if (child.type !== 'text' && child.type !== 'text_special') {
+            tail.terminal = false;
+            continue;
+        }
         child.content = tail.terminal
             ? stripIds(child.content, tail)
             : removeCustomId(child.content, false);
@@ -76,7 +80,7 @@ export const removeCustomIds = (token: Token) => {
 function stripIds(content: string, tail: {terminal: boolean; stripSpaces: boolean}) {
     let end = content.length;
     let suffix = '';
-    for (const match of Array.from(content.matchAll(CUSTOM_ID_REGEXP)).reverse()) {
+    for (const match of Array.from(content.matchAll(customIdPattern)).reverse()) {
         if (match[0] === CUSTOM_ID_EXCEPTION) continue;
         suffix = keepText(match.index + match[0].length) + suffix;
         tail.stripSpaces = tail.terminal;

@@ -6,6 +6,11 @@ function isHtmlComment(token: Token) {
     return token.type === 'html_block' && htmlComment.test(token.content);
 }
 
+/**
+ * Find the page title after any leading HTML comments.
+ * @param tokens - Document block tokens.
+ * @returns The H1 index, or -1 if the first content block is not an H1.
+ */
 export function findTitleIndex(tokens: Token[]) {
     const index = tokens.findIndex((token) => !isHtmlComment(token));
     const token = tokens[index];

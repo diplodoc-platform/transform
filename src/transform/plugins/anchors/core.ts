@@ -155,7 +155,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
                 if (isHeading) {
                     const inlineToken = tokens[i + 1];
-                    const {title, customIds, extractH1} = readHeading(
+                    const {title, customIds, extractH1} = prepareHeading(
                         tokens,
                         i,
                         extractTitle,
@@ -280,7 +280,7 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
     return index;
 }
 
-function readHeading(
+function prepareHeading(
     tokens: Token[],
     index: number,
     extractTitle: boolean | undefined,
@@ -304,6 +304,7 @@ function readHeading(
             });
             trimHeadingWhitespace(inline);
         }
+        // Raw content supplies page titles. Children keep the spaces used for display.
         inline.content = rawTitle;
     }
     return {title, customIds, extractH1};

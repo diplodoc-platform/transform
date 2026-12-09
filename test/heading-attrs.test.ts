@@ -13,6 +13,8 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
     it.each([
         ['&#160;Before **bold** after&#160;   {#id}', '\u00a0Before bold after\u00a0', 'id'],
         ['Title   {#id}&#32;', 'Title ', 'id'],
+        ['{#id}   Title', '   Title', 'id'],
+        ['Title [{#T}]   {#id}', 'Title [{#T}]', 'id'],
         ['Title   {#one}&#160;   {#two}', 'Title\u00a0', 'one'],
     ])('should preserve the text and explicit anchor in %s', (source, text, id) => {
         const {html} = transform(`## ${source}`, {plugins: [anchors], enableMarkdownAttrs}).result;
@@ -21,6 +23,22 @@ describe.each([undefined, false, true])('Legacy heading text (attrs=%s)', (enabl
         expect(heading.find(`.yfm-anchor[href="#${id}"]`)).toHaveLength(1);
         heading.find('.yfm-anchor').remove();
         expect(heading.text()).toBe(text);
+    });
+
+    it.each([
+        ['`{#x}`', 'code', '{#x}'],
+        ['<span title="{#x}">label</span>', 'span[title="{#x}"]', 'label'],
+    ])('should preserve %s and both existing anchors', (source, selector, text) => {
+        const {html} = transform(`## Use ${source} syntax {#id}`, {
+            plugins: [anchors],
+            enableMarkdownAttrs,
+            allowHTML: true,
+        }).result;
+        const heading = load(html)('h2');
+        expect(heading.attr('id')).toBe('x');
+        expect(heading.find('.yfm-anchor[href="#x"]')).toHaveLength(1);
+        expect(heading.find('.yfm-anchor[id="id"][href="#id"]')).toHaveLength(1);
+        expect(heading.find(selector).text()).toBe(text);
     });
 
     it.each([

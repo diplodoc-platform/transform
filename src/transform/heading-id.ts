@@ -25,7 +25,7 @@ export const getCustomIds = (content: string) => {
  * @returns Content without legacy IDs; the placeholder exception remains unchanged.
  */
 export const removeCustomId = (content: string, trim = true) => {
-    if (CUSTOM_ID_REGEXP.test(content)) {
+    if (content.search(CUSTOM_ID_REGEXP) !== -1) {
         const stripped = content.replace(CUSTOM_ID_REGEXP, (match) => {
             if (match === CUSTOM_ID_EXCEPTION) {
                 return match;
