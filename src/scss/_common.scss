@@ -29,10 +29,12 @@
     --yfm-font-family-sans:
         'Segoe UI', arial, helvetica, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol';
+    --yfm-hr-height: 4px;
 
     * {
         box-sizing: border-box;
     }
+    
 
     & > *:not(h2):not(h3):not(h4):not(h5):not(h6):first-child {
         margin-top: 0 !important;
@@ -295,7 +297,7 @@
 
     hr {
         box-sizing: content-box;
-        height: var(--yfm-hr-height, 0.25em);
+        height: var(--yfm-hr-height, 4px);
         padding: 0;
         margin: var(--yfm-hr-margin, 1.5em 0);
         overflow: hidden;
