@@ -33,6 +33,30 @@ describe('block directives migration', () => {
         expect(reconstructed).toBe(result.output);
         expect(migrateBlockDirectives(result.output).edits).toEqual([]);
     });
+    it.each([
+        ['yfm_note_open', note(), ':::note'],
+        ['tabs_open', tabs(), ':::tabs'],
+        ['dropdown_open', tabs('dropdown'), ':::tabs'],
+    ])('should migrate a block when %s records the source syntax', (type, source, directive) => {
+        const original = MarkdownIt.prototype.parse;
+        const spy = vi.spyOn(MarkdownIt.prototype, 'parse').mockImplementation(function (
+            this: MarkdownItInstance,
+            input,
+            env,
+        ) {
+            const tokens = original.call(this, input, env);
+            const open = tokens.find((token) => token.type === type);
+            if (open) {
+                open.markup = input.startsWith(directive) ? directive : '{%';
+            }
+            return tokens;
+        });
+        try {
+            expect(migrateBlockDirectives(source).edits).toHaveLength(2);
+        } finally {
+            spy.mockRestore();
+        }
+    });
     it('migrates a real note within a YFM table cell', () => {
         const source = `#|\n||${note()}\n||\n|#`;
         const result = migrateBlockDirectives(source);
