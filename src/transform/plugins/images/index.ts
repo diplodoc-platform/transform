@@ -48,6 +48,13 @@ const sanitizeHTMLAttr = (value: string): string => {
         .replace(/>/g, '&gt;');
 };
 
+/** Alt text of an image token, as plain text without markdown markup. */
+function getImageAlt(image: Token): string {
+    const childrenText = (image.children ?? []).map((child) => child.content).join('');
+
+    return childrenText || image.content;
+}
+
 type ImageOpts = Partial<MarkdownItPluginOpts> &
     Pick<MarkdownItPluginOpts, 'path' | 'log'> & {
         assetsPublicPath?: string;
@@ -263,6 +270,7 @@ const index = (md: MarkdownIt, opts: Opts) => {
             width: image.attrGet('width')?.toString(),
             height: image.attrGet('height')?.toString(),
             title: image.attrGet('title')?.toString(),
+        alt: getImageAlt(image),
             dataAttrs,
         };
 
@@ -444,10 +452,16 @@ function replaceSvgContent(
     }
 
     // title
+    const accessibleName = options.title || options.alt;
     const hasTitle = /<title>.*?<\/title>/i.test(content);
-    if (!hasTitle && options.title) {
+    if (!hasTitle && accessibleName) {
         // Insert title tag after the opening svg tag
-        content = content.replace(/(<svg[^>]*>)/, `$1<title>${options.title}</title>`);
+        content = content.replace(/(<svg[^>]*[^/]>)/, `$1<title>${sanitizeHTMLAttr(accessibleName)}</title>`);
+    }
+
+    // Mark an SVG with an accessible name as an image for assistive technologies
+    if ((hasTitle || accessibleName) && !/<svg[^>]* role=/.test(content)) {
+        content = content.replace(/<svg/, '<svg role="img"');
     }
 
     return escapeMarkdownCharsInSvgTextNodes(content);
