@@ -11,15 +11,5 @@ await build({
     platform: 'browser',
     format: 'esm',
     target: 'es2022',
-    plugins: [
-        {
-            name: 'css-without-source-maps',
-            setup({onResolve}) {
-                // The HTML extension currently imports the Node sanitizer entry.
-                // Use the CSS parser and plain serializer without filesystem source maps.
-                onResolve({filter: /^css$/}, () => ({path: resolve(directory, 'css.mjs')}));
-            },
-        },
-    ],
 });
 await copyFile(resolve(directory, 'index.html'), resolve(outdir, 'index.html'));
