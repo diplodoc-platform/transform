@@ -191,14 +191,14 @@ export function createAnchorsPlugin(formatPath: (path: string) => string) {
 
                     token.attrSet('id', id);
 
-                    if (ids[id]) {
-                        id = id + ids[id]++;
+                    if (ids[id]) { const baseId = id;
+                        while (ids[id = baseId + ids[baseId]++]) {} ids[id] = 1;
                         token.attrSet('id', id);
                     } else {
                         ids[id] = 1;
                     }
 
-                    const allAnchorIds = customIds ? customIds : [id];
+                    const allAnchorIds = customIds ? [id, ...customIds.slice(1)] : [id];
                     const anchorTitle = useCommonAnchorButtons
                         ? ANCHOR_TITLES[lang]
                         : removeCustomId(title).replace(/`/g, '').trim();
