@@ -930,7 +930,12 @@ assert.match(html, /hljs-keyword/);
         }
     }
     const sass = projectRequire('sass');
-    verifyInlineSyntaxGraph(consumerRoot, buildSync, sass, projectRequire('css').parse);
+    verifyInlineSyntaxGraph(
+        consumerRoot,
+        buildSync,
+        sass,
+        projectRequire('@adobe/css-tools').parse,
+    );
     const stylesheet = sass.compileString('@use "pkg:@diplodoc/transform/scss/yfm-base.scss";', {
         importers: [new sass.NodePackageImporter(consumerRoot)],
         logger: sass.Logger.silent,

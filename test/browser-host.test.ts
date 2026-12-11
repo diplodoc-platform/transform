@@ -46,7 +46,7 @@ test('should export the shared CSS adapter from the old browserCss path', () => 
     expect(browserCss).toBe(cssAdapter);
 });
 
-test('browser CSS graph uses the real parser and identity compiler without Node branches', () => {
+test('browser CSS graph uses the real parser and printer without source-map dependencies', () => {
     const result = buildSync({
         entryPoints: ['src/transform/css/adapter.ts'],
         platform: 'browser',
@@ -56,12 +56,24 @@ test('browser CSS graph uses the real parser and identity compiler without Node 
         metafile: true,
     });
     const inputs = Object.keys(result.metafile.inputs);
-    expect(inputs).toContain('node_modules/css/lib/parse/index.js');
-    expect(inputs).toContain('node_modules/css/lib/stringify/identity.js');
+    expect(inputs.some((path) => path.includes('node_modules/@adobe/css-tools/'))).toBe(true);
     expect(
-        inputs.some((path) => /(?:source-map|sourcemap|disabled|[/\\]fs(?:\.|$))/.test(path)),
+        inputs.some((path) =>
+            /(?:source-map|sourcemap|decode-uri-component|disabled|[/\\]fs(?:\.|$))/.test(path),
+        ),
     ).toBe(false);
     expect(Object.values(result.metafile.outputs).flatMap(({imports}) => imports)).toEqual([]);
+});
+
+test('preserves fail-closed CSS style handling for nested rules and unsupported at-rules', () => {
+    for (const css of [
+        'p {color: red; @media all { color: blue; }}',
+        '@layer layout {p { color: red; }} p { color: blue; }',
+    ]) {
+        expect(browserSanitize(`<style>${css}</style><p>text</p>`, {...defaultOptions})).toBe(
+            '<p>text</p>',
+        );
+    }
 });
 
 test('browser reporters collect plain messages and forward each explicit document scope', () => {

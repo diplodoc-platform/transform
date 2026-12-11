@@ -108,10 +108,8 @@ such as `nonBooleanAttributes` fall outside the browser `sanitizeOptions`
 schema. Use the extension's `sanitize` setting for a custom block policy.
 
 The example loads the HTML extension runtime and switches the iframe body between
-light and dark themes. Its browser build uses a
-[CSS adapter](../../e2e/fixtures/html-extension/build.mjs) because this version
-of the extension imports the Node sanitizer. The adapter uses the CSS parser
-and serializer without filesystem source maps.
+light and dark themes. The extension's sanitizer uses Transform's shared CSS
+adapter, which parses and prints CSS without filesystem source maps.
 
 From the Transform checkout, run:
 
