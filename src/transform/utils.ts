@@ -86,7 +86,7 @@ export function headingInfo(tokens: Token[], idx: number) {
     while (inlineToken.children && i < inlineToken.children.length) {
         const token = inlineToken.children[i];
 
-        if (token.type === 'text' || token.type === 'text_special') {
+        if (token.type === 'text' || token.type === 'text_special' || token.type === 'code_inline') {
             title += token.content;
         }
 
