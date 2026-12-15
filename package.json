@@ -65,7 +65,7 @@
     "@diplodoc/directive": "^1.0.0",
     "@diplodoc/file-extension": "^1.0.0",
     "@diplodoc/notes-extension": "^1.0.0",
-    "@diplodoc/tabs-extension": "^4.0.0",
+    "@diplodoc/tabs-extension": "^4.0.1",
     "@diplodoc/utils": "^3.0.0",
     "@mdit/plugin-tasklist": "1.1.4",
     "@types/lodash": "^4.17.23",
