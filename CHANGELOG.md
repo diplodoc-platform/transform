@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.2](https://github.com/diplodoc-platform/transform/compare/v5.0.1...v5.0.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **runtime:** preserve selected radio tabs when restoring a page ([33c15f0](https://github.com/diplodoc-platform/transform/commit/33c15f0b239669fc963e44b5dbb0440c2d8b2f9a))
+
 ## [5.0.1](https://github.com/diplodoc-platform/transform/compare/v5.0.0...v5.0.1) (2026-12-09)
 
 
