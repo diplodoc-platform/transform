@@ -5,7 +5,7 @@ import {deleteQuery, persist, prefill} from '../utils';
 
 import {InputArea} from './input-area';
 import {OutputArea} from './output-area';
-import {generateHTML, generateMD, generateTokens} from './generators';
+import {generateHTML, generateTokens} from './generators';
 import './index.scss';
 
 window.MonacoEnvironment = {
@@ -33,14 +33,10 @@ function SplitViewEditor(props: PlaygroundProperties) {
 
     const generate = useCallback(
         (active: string) => {
-            if (active === 'markdown') {
-                setGenerated(generateMD(input));
-            } else if (active === 'html') {
+            if (active === 'html' || active === 'preview') {
                 setGenerated(generateHTML(input));
             } else if (active === 'tokens') {
                 setGenerated(generateTokens(input));
-            } else if (active === 'preview') {
-                setGenerated(generateHTML(input));
             } else {
                 setGenerated(input);
             }
@@ -52,7 +48,6 @@ function SplitViewEditor(props: PlaygroundProperties) {
         items: [
             {id: 'preview', title: 'html preview'},
             {id: 'html', title: 'html'},
-            {id: 'markdown', title: 'markdown'},
             {id: 'tokens', title: 'tokens'},
         ],
         initial: 'preview',
