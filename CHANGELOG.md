@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.3](https://github.com/diplodoc-platform/transform/compare/v5.0.2...v5.0.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **playground:** migrate to UIKit v8 ([#1256](https://github.com/diplodoc-platform/transform/issues/1256)) ([40bf0ea](https://github.com/diplodoc-platform/transform/commit/40bf0ea0ac4e2b29c45a74c22c38e5b89533d927))
+
 ## [5.0.2](https://github.com/diplodoc-platform/transform/compare/v5.0.1...v5.0.2) (2026-12-15)
 
 
