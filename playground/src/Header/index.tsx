@@ -1,22 +1,30 @@
-import {Tabs} from '@gravity-ui/uikit/legacy';
+import type {TabItem} from '../useTabs';
+
+import {Tab, TabList} from '@gravity-ui/uikit';
 
 import './header.scss';
 
-function Header({activeTab, items, handleSetInputAreaTabActive}) {
+type HeaderProps = {
+    activeTab: string;
+    items: TabItem[];
+    handleSetInputAreaTabActive: (active: string) => void;
+};
+
+function Header({activeTab, items, handleSetInputAreaTabActive}: HeaderProps) {
     return (
         <div className="header">
             <div className="wrapper">
-                <Tabs
+                <TabList
                     className="header__tabs"
-                    activeTab={activeTab}
-                    items={items}
-                    onSelectTab={handleSetInputAreaTabActive}
-                    wrapTo={(item, node) => (
-                        <div key={item.id} className="header__tab">
-                            {node}
-                        </div>
-                    )}
-                />
+                    value={activeTab}
+                    onUpdate={handleSetInputAreaTabActive}
+                >
+                    {items.map(({id, title}) => (
+                        <Tab key={id} value={id}>
+                            {title}
+                        </Tab>
+                    ))}
+                </TabList>
             </div>
         </div>
     );

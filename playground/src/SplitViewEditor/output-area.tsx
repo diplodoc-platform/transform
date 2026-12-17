@@ -1,12 +1,11 @@
-import type {TabsProps} from '@gravity-ui/uikit/legacy';
+import type {TabItem} from '../useTabs';
 
-import {Card, TextArea} from '@gravity-ui/uikit';
-import {Tabs} from '@gravity-ui/uikit/legacy';
+import {Card, Tab, TabList, TextArea} from '@gravity-ui/uikit';
 import '@gravity-ui/markdown-editor/styles/yc-table.css';
 
 export type OutputAreaProps = {
     handleSelectTab: (active: string) => void;
-    tabItems: TabsProps['items'];
+    tabItems: TabItem[];
     tabActive: string;
 
     handleInputChange?: (input: string) => void;
@@ -19,12 +18,13 @@ function OutputArea(props: OutputAreaProps) {
     return (
         <div className="output">
             <div>
-                <Tabs
-                    onSelectTab={handleSelectTab}
-                    activeTab={tabActive}
-                    items={tabItems}
-                    className="area__tabs"
-                />
+                <TabList onUpdate={handleSelectTab} value={tabActive} className="area__tabs">
+                    {tabItems.map(({id, title}) => (
+                        <Tab key={id} value={id}>
+                            {title}
+                        </Tab>
+                    ))}
+                </TabList>
             </div>
             <div>
                 {tabActive === 'preview' ? (
