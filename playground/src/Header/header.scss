@@ -1,18 +1,14 @@
 .header {
-    --playground-header-height: 64px;
-
     display: flex;
     place-content: center center;
     flex-wrap: wrap;
 
-    height: var(--playground-header-height);
+    height: 64px;
     width: 100%;
 
     padding: 0 15px;
 
     &__tabs {
-        --g-tabs-item-height: var(--playground-header-height);
-
         height: 100%;
 
         .g-tab {

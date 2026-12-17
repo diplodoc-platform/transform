@@ -18,8 +18,6 @@ beforeAll(() => {
                     stdin: {
                         contents: \`
                             import '@local/transform-dist/js/yfm.js';
-                            import '@diplodoc/transform/dist/js/base.js';
-                            import '@diplodoc/transform/dist/js/_yfm-only.js';
                             import '@diplodoc/transform/runtime/base';
                             import '@diplodoc/transform/runtime/yfm-only';
                         \`,
