@@ -1,5 +1,5 @@
 import {createRoot} from 'react-dom/client';
-import {ThemeProvider} from '@gravity-ui/uikit';
+import {Provider} from '@gravity-ui/uikit';
 
 import '@local/transform-dist/js/yfm.js';
 import '@local/transform-dist/css/yfm.css';
@@ -13,7 +13,7 @@ const container = document.getElementById('app');
 const root = createRoot(container as HTMLElement);
 
 root.render(
-    <ThemeProvider theme="light">
+    <Provider theme="light">
         <App />
-    </ThemeProvider>,
+    </Provider>,
 );

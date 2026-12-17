@@ -93,6 +93,8 @@ const common = {
     alias: {
         '@diplodoc/transform/dist/js/base.js': resolveFromPlaygroundRoot('../dist/js/yfm.js'),
         '@diplodoc/transform/dist/js/_yfm-only.js': resolveFromPlaygroundRoot('../dist/js/yfm.js'),
+        '@diplodoc/transform/runtime/base': resolveFromPlaygroundRoot('../dist/js/yfm.js'),
+        '@diplodoc/transform/runtime/yfm-only': resolveFromPlaygroundRoot('../dist/js/yfm.js'),
     },
     platform: 'browser',
     sourcemap: true,

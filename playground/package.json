@@ -44,14 +44,14 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@gravity-ui/uikit": "^7.51.1",
+    "@gravity-ui/uikit": "^8.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@diplodoc/infra": "2.3.0",
     "@gravity-ui/tsconfig": "^1.0.0",
-    "@gravity-ui/uikit": "^7.51.1",
+    "@gravity-ui/uikit": "^8.4.0",
     "@types/lodash": "^4.17.27",
     "@types/node": "^24.19.2",
     "@types/react": "^18.3.31",
@@ -70,19 +70,21 @@
     "vitest": "^2.1.9"
   },
   "dependencies": {
-    "@diplodoc/cut-extension": "^1.1.7",
-    "@diplodoc/file-extension": "^0.2.6",
-    "@diplodoc/tabs-extension": "^3.10.7",
-    "@gravity-ui/components": "^4.24.1",
-    "@gravity-ui/markdown-editor": "^15.48.2",
-    "@gravity-ui/page-constructor": "^8.23.5",
+    "@diplodoc/cut-extension": "^2.0.1",
+    "@diplodoc/file-extension": "^1.0.1",
+    "@diplodoc/tabs-extension": "^4.0.1",
+    "@gravity-ui/components": "^5.1.0",
+    "@gravity-ui/markdown-editor": "^16.0.0",
+    "@gravity-ui/page-constructor": "^9.1.0",
     "@monaco-editor/react": "^4.7.0",
     "highlight.js": "^11.12.0",
     "katex": "^0.16.47",
     "lodash": "^4.18.1",
     "lowlight": "^3.3.0",
+    "markdown-it": "15.0.3",
     "monaco-editor": "^0.52.2",
-    "react-error-boundary": "^6.1.6"
+    "react-error-boundary": "^6.1.6",
+    "react-is": "^18.3.1"
   },
   "engines": {
     "node": ">=24",

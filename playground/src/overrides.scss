@@ -15,7 +15,8 @@
 
     --g-tabs-item-height: 100%;
 
-    .g-tabs-legacy__item-title {
+    .header__tabs .g-tab__title,
+    .area__tabs .g-tab__title {
         font-size: var(--g-text-body-2-font-size);
     }
 

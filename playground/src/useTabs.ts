@@ -1,9 +1,8 @@
 import type {ReactNode} from 'react';
-import type {TabsItemProps, TabsProps} from '@gravity-ui/uikit/legacy';
 
 import {useState} from 'react';
 
-export type TabItem = TabsItemProps & {node?: ReactNode};
+export type TabItem = {id: string; title: ReactNode};
 
 export type UseTabsParameters = {
     items: TabItem[];
@@ -11,7 +10,7 @@ export type UseTabsParameters = {
     onSetActive?: (active: string) => void;
 };
 
-function useTabs(parameters: UseTabsParameters): [TabsProps['items'], string, (a: string) => void] {
+function useTabs(parameters: UseTabsParameters): [TabItem[], string, (a: string) => void] {
     const {items, initial, onSetActive} = parameters;
 
     const [active, setTabActive] = useState(initial);

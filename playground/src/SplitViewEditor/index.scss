@@ -40,7 +40,9 @@
 }
 
 .area__tabs {
-    text-transform: uppercase;
+    .g-tab {
+        text-transform: uppercase;
+    }
 }
 
 .input {
