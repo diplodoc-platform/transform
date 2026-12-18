@@ -170,9 +170,27 @@ ${note('Literal')}
         expect(title(after)?.map).toEqual([2, 3]);
         expect(migrateBlockDirectives(source).output).toBe(source);
     });
-    it('rejects a non-recognized empty Cut instead of introducing a container', () => {
+    it('migrates an empty Cut only when the installed plugin recognizes it', () => {
         const source = '{% cut "Title" %}\n\n{% endcut %}';
-        expect(migrateBlockDirectives(source).output).toBe(source);
+        const md = new MarkdownIt().use(
+            cutPlugin({bundle: false, runtime: false, directiveSyntax: 'enabled'}),
+        );
+        const render = (text: string) => md.render(text).replace(/>\s+</g, '><').trim();
+        const before = render(source);
+        const result = migrateBlockDirectives(source);
+
+        // Cut 2.0.0 renders the legacy markers as paragraphs. Since 2.0.1 both forms are cuts.
+        if (before.startsWith('<p>')) {
+            expect(result.output).toBe(source);
+            expect(result.edits).toEqual([]);
+            return;
+        }
+
+        expect(before).toContain('<details class="yfm-cut">');
+        expect(result.output).toBe(':::cut [Title]\n\n:::');
+        expect(result.edits).toHaveLength(2);
+        expect(result.diagnostics).toEqual([]);
+        expect(render(result.output)).toBe(before);
     });
     it.each([
         '{% cut "Outer" %}\n\n{% note info %}\n\nBody\n\n{% endcut %}\n\n{% endnote %}',
