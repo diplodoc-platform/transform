@@ -171,6 +171,8 @@ export type ImageOptions = {
     width: string | undefined | null;
     height: string | undefined | null;
     title: string | undefined | null;
+    /** Alt text of the image; used as the accessible title of an inlined SVG when no title is given. */
+    alt?: string;
     dataAttrs?: Record<string, string>;
 };
 
