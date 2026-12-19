@@ -394,9 +394,10 @@ second plugin configuration language or expose a general service registry.
 
 Split the pure sanitizer policy/value checks from host CSS/HTML traversal plumbing
 only as needed. Node keeps its current CSS wrapper and exact sanitizer options.
-The standard browser entry uses the real no-source-map CSS adapter and ordinary
-upstream browser exports. Shared Node and standard fixtures must demonstrate
-the required CSS escaping, SVG URL and extension policy decisions. Minimal
+Node and the standard browser entry use the public parser and printer from
+`@adobe/css-tools`. The shared adapter keeps the previously supported rule
+syntax and avoids source-map dependencies. Shared Node and standard fixtures
+must demonstrate the required CSS escaping, SVG URL and extension policy decisions. Minimal
 delegates final HTML/CSS policy to the application.
 Its reachable graph must exclude the built-in sanitizer and CSS sanitizer dependencies.
 

@@ -2,7 +2,6 @@ import type {ParserHost} from '../src/transform/parser-core';
 import type {MarkdownIt, MarkdownItPluginCb} from '../src/transform/typings';
 import type {ParsedDocumentFragment} from '../src/transform/document';
 
-import css from 'css';
 import {vi} from 'vitest';
 
 import nodeParser from '../src/transform/md';
@@ -12,6 +11,7 @@ import {createParser} from '../src/transform/parser-core';
 import {createDiagnosticHost, createDocumentLogger} from '../src/transform/log-core';
 import {createDeprecationReporter} from '../src/transform/deprecation-core';
 import {createSanitizer} from '../src/transform/sanitize-core';
+import {cssAdapter} from '../src/transform/css/adapter';
 import {resolvePluginConfiguration} from '../src/transform/plugin-registry-core';
 import {builtinPluginIds} from '../src/transform/plugin-configuration';
 import {
@@ -28,7 +28,7 @@ function createHost(defaultPlugins: MarkdownItPluginCb[] = []) {
         warn: () => 'WARN',
         error: () => 'ERR',
     });
-    const sanitizers = createSanitizer(css, diagnostics.log);
+    const sanitizers = createSanitizer(cssAdapter, diagnostics.log);
     const host: ParserHost = {
         defaultPlugins,
         resolvePlugins: (options) => resolvePluginConfiguration(options, defaultPlugins),
