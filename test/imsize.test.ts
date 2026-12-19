@@ -159,6 +159,16 @@ describe('imsize inline attributes with enableInlineStyling', () => {
         expect(result).toContain('height: auto');
     });
 
+    test.each([
+        ['width="calc(50% - 10px)"', 'width: calc(50% - 10px);'],
+        ['width=100px height=30vw', 'width: 100px;height: 30vw;'],
+        ['width=320 height=2.5rem', 'width: 320px;height: 2.5rem;'],
+        ['width=10em height=120', 'width: 10em;height: 120px;'],
+        ['width=0 height=100', 'width: 0px;height: 100px;'],
+    ])('should render inline dimensions for %s', (attributes, style) => {
+        expect(md.render(`![test](img.png){${attributes}}`)).toContain(`style="${style}"`);
+    });
+
     test('percentage width produces width: N% style', () => {
         const result = md.render('![test](img.png){width=50%}');
         expect(result).toContain('style="width: 50%;"');
