@@ -294,7 +294,7 @@ export default function conditions(
             }
             case 'elsif':
             case 'else': {
-                const tag = tagStack[tagStack.length - 1] as IfTag;
+                const tag = tagStack[tagStack.length - 1] as IfTag; if (!tag) { log.error(`If block must be opened before ${type}${path ? ` in ${bold(path)}` : ''}`); break; }
 
                 R_LIQUID.lastIndex = tag.openCondition(match[1], args, match.index);
 
