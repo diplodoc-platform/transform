@@ -13,6 +13,7 @@ import liquidSnippet from './liquid';
 import {getInvocationLogger} from './diagnostic-context';
 import {defaultTransformLink} from './utils';
 import {preprocess} from './preprocessors';
+import {stripLeadingBom} from './parser-policy';
 
 const filesCache = new QuickLRU<string, string>({maxSize: 1000});
 
@@ -86,6 +87,8 @@ export function getFileFragment(
             filesCache.set(path, content);
         }
     }
+
+    content = stripLeadingBom(content);
 
     let sourceMap: Dictionary<string> | undefined;
 
