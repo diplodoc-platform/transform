@@ -73,7 +73,7 @@ const getTokens = (title: string) => {
             info: '',
             level: 0,
             map: [2, 7],
-            markup: '',
+            markup: '{%',
             meta: null,
             nesting: 1,
             tag: 'div',

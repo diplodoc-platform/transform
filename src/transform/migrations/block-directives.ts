@@ -20,6 +20,12 @@ import {includedSourceRanges} from '../preprocessors/included/boundaries';
 import {createTablePlugin} from '../plugins/table/core';
 import {createIncludeRegExp} from '../plugins/includes/syntax';
 
+const sourceMarkupTokens: ReadonlySet<string> = new Set([
+    'yfm_note_open',
+    'tabs_open',
+    'dropdown_open',
+]);
+
 const table = createTablePlugin(() => ({
     warn() {},
     reset() {},
@@ -363,7 +369,7 @@ function projectToken(
         block: owner || (cutTitle && token.type === 'inline') ? undefined : token.block,
         // Only owner wrapper boundaries and markup differ by the documented syntax contract.
         map: owner || token.type === 'yfm_note_content_open' ? undefined : map,
-        markup: owner ? undefined : token.markup,
+        markup: owner || sourceMarkupTokens.has(token.type) ? undefined : token.markup,
         children: token.children,
     };
 }
