@@ -89,7 +89,9 @@ jobs:
         id: prepared
         if: >-
           github.repository_owner == 'diplodoc-platform' &&
-          github.event.pull_request.user.login == 'diplodoc-bot' &&
+          (github.event.pull_request.user.login == 'diplodoc-bot' ||
+           (github.event.pull_request.user.login == 'diplodoc-app[bot]' &&
+            github.event.pull_request.user.id == 238451397)) &&
           github.event.pull_request.base.ref == 'master' &&
           github.event.pull_request.head.repo.full_name == github.repository
         run: |
