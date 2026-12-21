@@ -25,7 +25,7 @@ import {normalizeSvgInline} from './plugins/images/options';
 import {configureHighlighter} from './highlighter/renderer';
 import extractTitle from './title';
 import getHeadings from './headings';
-import {resolveMarkdownAttrs} from './parser-policy';
+import {resolveMarkdownAttrs, stripLeadingBom} from './parser-policy';
 import {olAttrConversion} from './plugins/ol-attr-conversion';
 import linkifyStrikethrough from './plugins/linkify-strikethrough';
 import inlineSvgMarker from './plugins/inline-svg-marker';
@@ -370,7 +370,7 @@ function initParser(
             getPublicPath,
         } = options;
 
-        // Run preprocessor
+        input = stripLeadingBom(input);
         input = host.preprocess(input, pluginOptions, {...options, log: pluginOptions.log}, md);
 
         // Generate global href link

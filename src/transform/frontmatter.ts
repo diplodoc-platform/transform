@@ -6,6 +6,7 @@ import cloneDeepWith from 'lodash/cloneDeepWith';
 
 import {log as defaultLog} from './log';
 import {forwardDeprecation} from './log-core';
+import {stripLeadingBom} from './parser-policy';
 
 export type FrontMatter = {
     [key: string]: unknown;
@@ -86,7 +87,7 @@ export const extractFrontMatter = (
     logger: LogConsumer = defaultLog,
     deprecationWarnings = true,
 ): [FrontMatter, string] => {
-    const matches = matchMetadata(fileContent);
+    const matches = matchMetadata(stripLeadingBom(fileContent));
 
     if (matches) {
         const [metadata, strippedContent] = matches;

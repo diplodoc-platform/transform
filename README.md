@@ -71,6 +71,9 @@ The package provides the `transform()` function:
 - Input data: [Settings](https://diplodoc.com/docs/en/tools/transform/settings) and a string with YFM.
 - Returned value: An object with the `result` and `logs` fields.
 
+Transform ignores a leading UTF-8 byte order mark in Markdown files, including
+files loaded by the include plugin. It preserves U+FEFF characters inside the text.
+
 ### Result field
 
 `result`: Resulting object, contains the fields:
