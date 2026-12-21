@@ -23,7 +23,7 @@ exports[`Alerts > should generate token stream 1`] = `
       0,
       3,
     ],
-    "markup": "",
+    "markup": "{%",
     "meta": null,
     "nesting": 1,
     "tag": "div",
