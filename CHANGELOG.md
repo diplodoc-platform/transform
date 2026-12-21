@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.0.4](https://github.com/diplodoc-platform/transform/compare/v5.0.3...v5.0.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* ignore a leading UTF-8 BOM in Markdown files ([8a48405](https://github.com/diplodoc-platform/transform/commit/8a484059546907754053cac56e11b04ef78afb2a))
+* **migrations:** ignore source markup on note and tab openers ([#1252](https://github.com/diplodoc-platform/transform/issues/1252)) ([f31ec09](https://github.com/diplodoc-platform/transform/commit/f31ec09ef3f2fd628fabba131961ca00ad9ac15a))
+
 ## [5.0.3](https://github.com/diplodoc-platform/transform/compare/v5.0.2...v5.0.3) (2026-12-17)
 
 
