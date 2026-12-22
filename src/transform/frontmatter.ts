@@ -46,7 +46,13 @@ const matchMetadata = (fileContent: string) => {
         return null;
     }
 
-    return [fileContent.slice(SEP.length, closeStart).trim(), fileContent.slice(closeEnd + 1)];
+    const metadata = fileContent.slice(SEP.length, closeStart).trim();
+    // A standalone emphasis line between two rules would be parsed as a YAML alias.
+    if (metadata.startsWith('*') && metadata.endsWith('*') && !metadata.includes('\n')) {
+        return null;
+    }
+
+    return [metadata, fileContent.slice(closeEnd + 1)];
 };
 
 const duplicateKeysCompatibleLoad = (
