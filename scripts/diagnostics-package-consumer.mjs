@@ -26,7 +26,18 @@ for (const [transform, factory, parse] of [
     assert.deepEqual(first.logs, saved);
     transform('tokens', {tokens: true, path: 'tokens.md', plugins: [], diagnostics});
     assert.equal(diagnostics.get().warn.length, 1);
-    assert.throws(() => transform('---\ninvalid: [\n---\ntext', {diagnostics}));
+    const markdown = transform('---\ntitle: [broken\n---\ntext', {
+        path: 'example.md',
+        diagnostics,
+    });
+    assert.match(markdown.result.html, /\[broken/);
+    assert.equal(markdown.logs.info.length, 1);
+    assert.match(markdown.logs.info[0], /\[POSSIBLE_INVALID_FRONT_MATTER\] example\.md:2/);
+    assert.deepEqual(diagnostics.get().error, []);
+    const fail = () => {
+        throw new Error('plugin failed');
+    };
+    assert.throws(() => transform('text', {diagnostics, plugins: [fail]}), /plugin failed/);
     assert.match(diagnostics.get().error.join(), /Error occurred/);
     const plugin = (md, options) => {
         options.log.warn('setup');
