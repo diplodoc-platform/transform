@@ -9,9 +9,14 @@ import {envMeta} from '../document-meta';
  * @returns Existing metadata callback and YAML environment writer.
  */
 export function createMetaPlugin(initializeDocumentField: (md: MarkdownIt, field: 'meta') => void) {
-    const meta: MarkdownItPluginCb = (md) => {
+    const meta: MarkdownItPluginCb = (md, options) => {
         initializeDocumentField(md, 'meta');
-        envMeta(md);
+        const path = options?.path;
+        envMeta(md, (line) => {
+            options?.log?.info(
+                `[POSSIBLE_INVALID_FRONT_MATTER] ${path ? path + ':' : 'line '}${line} — This block looks like YAML front matter but contains a syntax error.`,
+            );
+        });
     };
 
     return meta;

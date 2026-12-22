@@ -1,14 +1,18 @@
 import {YAMLException, load} from 'js-yaml';
 
+import {possibleFrontMatterLine} from './frontmatter-diagnostic';
+
 /**
  * A leading block delimited by thematic breaks is metadata only if empty or a YAML mapping.
  * @param yaml - Text between the delimiters.
  * @param parse - YAML loader with the host's duplicate key policy.
+ * @param onInvalidFrontMatter - Report a likely metadata syntax error at a document line.
  * @returns Metadata or undefined to keep the entire block as Markdown.
  */
 export function parseMetadata(
     yaml: string,
     parse: (source: string) => unknown = load,
+    onInvalidFrontMatter?: (line: number) => void,
 ): Record<string, unknown> | undefined {
     if (!yaml.trim()) {
         return {};
@@ -19,6 +23,15 @@ export function parseMetadata(
         data = parse(yaml);
     } catch (error) {
         if (error instanceof YAMLException) {
+            if (
+                typeof onInvalidFrontMatter === 'function' &&
+                error.reason !== 'duplicated mapping key'
+            ) {
+                const line = possibleFrontMatterLine(yaml, error.mark?.line ?? 0);
+                if (line !== undefined) {
+                    onInvalidFrontMatter(line);
+                }
+            }
             return undefined;
         }
         throw error;
@@ -69,9 +82,10 @@ const SEP = '---';
 /**
  * Register YAML frontmatter rules that write to the supplied document environment.
  * @param md - Minimal core/block rule boundary implemented by native MarkdownIt 13 and 15.
+ * @param onInvalidFrontMatter - Report at the Markdown boundary, after any Liquid preprocessing.
  * @returns No value; the parser receives the environment-aware metadata rules.
  */
-export function envMeta(md: MetaParser): void {
+export function envMeta(md: MetaParser, onInvalidFrontMatter?: (line: number) => void): void {
     md.core.ruler.before('block', 'document-meta', (state) => {
         state.env.meta ??= {};
     });
@@ -114,7 +128,7 @@ export function envMeta(md: MetaParser): void {
                 return false;
             }
 
-            const data = parseMetadata(lines.join('\n'));
+            const data = parseMetadata(lines.join('\n'), load, onInvalidFrontMatter);
             if (!data) {
                 return false;
             }
