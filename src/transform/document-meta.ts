@@ -1,4 +1,35 @@
-import {load} from 'js-yaml';
+import {YAMLException, load} from 'js-yaml';
+
+/**
+ * A leading block delimited by thematic breaks is metadata only if empty or a YAML mapping.
+ * @param yaml - Text between the delimiters.
+ * @param parse - YAML loader with the host's duplicate key policy.
+ * @returns Metadata or undefined to keep the entire block as Markdown.
+ */
+export function parseMetadata(
+    yaml: string,
+    parse: (source: string) => unknown = load,
+): Record<string, unknown> | undefined {
+    if (!yaml.trim()) {
+        return {};
+    }
+
+    let data: unknown;
+    try {
+        data = parse(yaml);
+    } catch (error) {
+        if (error instanceof YAMLException) {
+            return undefined;
+        }
+        throw error;
+    }
+
+    if (data && typeof data === 'object' && Object.getPrototypeOf(data) === Object.prototype) {
+        return data as Record<string, unknown>;
+    }
+
+    return undefined;
+}
 
 /** Only the native MarkdownIt 13/15 block-rule boundary used by this writer. */
 export interface MetaParser {
@@ -83,18 +114,12 @@ export function envMeta(md: MetaParser): void {
                 return false;
             }
 
-            let data: unknown;
-            try {
-                data = load(lines.join('\n')) || {};
-            } catch {
+            const data = parseMetadata(lines.join('\n'));
+            if (!data) {
                 return false;
             }
 
-            if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-                return false;
-            }
-
-            state.env.meta = data as Record<string, unknown>;
+            state.env.meta = data;
             state.line = line + 1;
             return true;
         },

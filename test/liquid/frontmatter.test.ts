@@ -10,12 +10,23 @@ describe('Markdown between thematic breaks', () => {
         '\uFEFF---\r\n**Results: deployment**\r\n---\r\n\r\nBody',
         '---\n\n**Results**\n\n---\n',
         '---\n*Results*\n---\n',
+        '---\n[Results](https://example.org)\n---\n',
+        '---\n> Results\n> More text\n---\n',
+        '---\n`code`\n---\n',
+        '---\n__Results__\n---\n',
+        '---\n- First\n- Second\n---\n',
+        '---\n# Results\n---\n',
+        '---\nfalse\n---\n',
+        '---\n0\n---\n',
+        '---\n2026-12-22\n---\n',
+        '---\ntitle: [broken\n---\nBody',
     ])('renders the original Markdown with and without Liquid %#', (input) => {
         expect(extractFrontMatter(input)).toEqual([{}, input]);
-        const {html} = transform(input).result;
+        const options = {generateID: () => 'fixed-id'};
+        const {html} = transform(input, options).result;
 
         expect(html).toContain('<hr');
-        expect(html).toBe(transform(input, {disableLiquid: true}).result.html);
+        expect(html).toBe(transform(input, {...options, disableLiquid: true}).result.html);
     });
 
     it('keeps the first thematic break after empty front matter', () => {
@@ -26,8 +37,8 @@ describe('Markdown between thematic breaks', () => {
         );
     });
 
-    it('still rejects invalid YAML values', () => {
-        expect(() => transform('---\ntitle: [broken\n---\nBody')).toThrow();
+    it('extracts metadata at end of file without repeating it in the body', () => {
+        expect(extractFrontMatter('---\ntitle: Results\n---')).toEqual([{title: 'Results'}, '']);
     });
 });
 

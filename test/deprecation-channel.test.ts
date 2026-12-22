@@ -117,7 +117,8 @@ test('only successful duplicate-key recovery is a deprecation', () => {
     expect(log.deprecation).toHaveBeenCalledOnce();
     expect(log.warn).not.toHaveBeenCalled();
     expect(extractFrontMatter(good, 'doc.md', log, false)[0]).toEqual({value: 'last'});
-    expect(() => extractFrontMatter('---\nvalue: [\n---\nbody', 'broken.md', log, false)).toThrow();
+    const markdown = '---\nvalue: [\n---\nbody';
+    expect(extractFrontMatter(markdown, 'broken.md', log)).toEqual([{}, markdown]);
     expect(log.deprecation).toHaveBeenCalledOnce();
 });
 

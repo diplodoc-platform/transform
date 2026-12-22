@@ -249,7 +249,12 @@ test('tokens-only and failing roots retain explicit project diagnostics without 
         transform('tokens', {path: 'tokens.md', diagnostics, plugins: [], tokens: true}),
     ).toHaveLength(3);
     expect(diagnostics.get().warn).toHaveLength(2);
-    expect(() => transform('---\ninvalid: [\n---\ntext', {path: 'bad.md', diagnostics})).toThrow();
+    const fail = () => {
+        throw new Error('plugin failed');
+    };
+    expect(() => transform('text', {path: 'bad.md', diagnostics, plugins: [fail]})).toThrow(
+        'plugin failed',
+    );
     expect(diagnostics.get().error.join()).toContain('Error occurred');
     diagnostics.clear();
     expect(previous.logs).toEqual(snapshot);
