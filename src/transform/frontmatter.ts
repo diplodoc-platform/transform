@@ -4,6 +4,7 @@ import {YAMLException, dump, load} from 'js-yaml';
 import {dedent} from 'ts-dedent';
 import cloneDeepWith from 'lodash/cloneDeepWith';
 
+import {parseMetadata} from './document-meta';
 import {log as defaultLog} from './log';
 import {forwardDeprecation} from './log-core';
 import {stripLeadingBom} from './parser-policy';
@@ -46,13 +47,10 @@ const matchMetadata = (fileContent: string) => {
         return null;
     }
 
-    const metadata = fileContent.slice(SEP.length, closeStart).trim();
-    // A standalone emphasis line between two rules would be parsed as a YAML alias.
-    if (metadata.startsWith('*') && metadata.endsWith('*') && !metadata.includes('\n')) {
-        return null;
-    }
-
-    return [metadata, fileContent.slice(closeEnd + 1)];
+    return [
+        fileContent.slice(SEP.length, closeStart).trim(),
+        closeEnd === -1 ? '' : fileContent.slice(closeEnd + 1),
+    ];
 };
 
 const duplicateKeysCompatibleLoad = (
@@ -64,7 +62,7 @@ const duplicateKeysCompatibleLoad = (
     try {
         return load(yaml);
     } catch (e) {
-        if (e instanceof YAMLException) {
+        if (e instanceof YAMLException && e.reason === 'duplicated mapping key') {
             const result = load(yaml, {json: true});
             if (!deprecationWarnings) {
                 return result;
@@ -95,24 +93,22 @@ export const extractFrontMatter = (
 ): [FrontMatter, string] => {
     const matches = matchMetadata(stripLeadingBom(fileContent));
 
-    if (matches) {
-        const [metadata, strippedContent] = matches;
-
-        return [
-            cloneDeepWith(
-                duplicateKeysCompatibleLoad(
-                    escapeLiquid(metadata),
-                    filePath,
-                    logger,
-                    deprecationWarnings,
-                ) as FrontMatter,
-                (v) => (typeof v === 'string' ? unescapeLiquid(v) : undefined),
-            ),
-            strippedContent,
-        ];
+    if (!matches) {
+        return [{}, fileContent];
     }
 
-    return [{}, fileContent];
+    const [metadata, strippedContent] = matches;
+    const data = parseMetadata(escapeLiquid(metadata), (yaml) =>
+        duplicateKeysCompatibleLoad(yaml, filePath, logger, deprecationWarnings),
+    );
+    if (!data) {
+        return [{}, fileContent];
+    }
+
+    return [
+        cloneDeepWith(data, (v) => (typeof v === 'string' ? unescapeLiquid(v) : undefined)),
+        strippedContent,
+    ];
 };
 
 export const composeFrontMatter = (frontMatter: FrontMatter, strippedContent: string) => {

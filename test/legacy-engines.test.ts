@@ -65,7 +65,10 @@ describe('retained bundled engines', () => {
         const options = {log: logger, path: 'guide.md', plugins: []};
         transform('plain', options);
         expect(transform('plain', {...options, tokens: true})).toHaveLength(3);
-        expect(() => transform('---\ninvalid: [\n---\nplain', options)).toThrow();
+        const fail = () => {
+            throw new Error('plugin failed');
+        };
+        expect(() => transform('plain', {...options, plugins: [fail]})).toThrow('plugin failed');
         transform('plain', options);
         expect(messages(logger)).toHaveLength(4);
     });
