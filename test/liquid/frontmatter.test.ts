@@ -5,6 +5,47 @@ import {composeFrontMatter, extractFrontMatter} from '../../src/transform/frontm
 import liquidDocument from '../../src/transform/liquid';
 
 describe('Markdown between thematic breaks', () => {
+    it.each([{}, {disableLiquid: true}, {isLiquided: true}])(
+        'reports likely broken metadata once per document %#',
+        (options) => {
+            const info = vi.fn();
+            const input = '\uFEFF---\r\ntitle: Results\r\ndescription: [broken\r\n---\r\nBody';
+            const output = transform(input, {
+                ...options,
+                path: 'file.md',
+                log: {info, warn: vi.fn(), error: vi.fn()},
+                deprecationWarnings: false,
+            });
+            expect(output.result.html).toContain('[broken');
+            expect(info).toHaveBeenCalledOnce();
+            expect(info).toHaveBeenCalledWith(
+                '[POSSIBLE_INVALID_FRONT_MATTER] file.md:3 — This block looks like YAML front matter but contains a syntax error.',
+            );
+            expect(output.logs.warn).toEqual([]);
+            expect(output.logs.error).toEqual([]);
+        },
+    );
+
+    it('recognizes multiple custom fields and omits the YAML contents from logs', () => {
+        const {logs} = transform('---\nfoo: bar\ncustom-key: [private\n---');
+        expect(logs.info).toHaveLength(1);
+        expect(logs.info[0]).toContain('[POSSIBLE_INVALID_FRONT_MATTER] line 3');
+        expect(logs.info[0]).not.toContain('private');
+    });
+
+    it.each([
+        '**Results**',
+        '[link](url)',
+        '> Text',
+        '`code`',
+        'title: Valid',
+        'Text: [link](url)',
+        '```yaml\ntitle: [example\n```',
+        '**Heading**\ntitle: [example',
+    ])('does not diagnose ordinary Markdown or valid YAML: %s', (body) => {
+        expect(transform(`---\n${body}\n---`).logs.info).toEqual([]);
+    });
+
     it.each([
         '---\n**Результаты внедрения**\n---',
         '\uFEFF---\r\n**Results: deployment**\r\n---\r\n\r\nBody',
