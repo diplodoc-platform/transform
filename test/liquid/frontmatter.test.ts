@@ -1,7 +1,35 @@
 import dedent from 'ts-dedent';
 
+import transform from '../../src/transform';
 import {composeFrontMatter, extractFrontMatter} from '../../src/transform/frontmatter';
 import liquidDocument from '../../src/transform/liquid';
+
+describe('Markdown between thematic breaks', () => {
+    it.each([
+        '---\n**Результаты внедрения**\n---',
+        '\uFEFF---\r\n**Results: deployment**\r\n---\r\n\r\nBody',
+        '---\n\n**Results**\n\n---\n',
+        '---\n*Results*\n---\n',
+    ])('renders the original Markdown with and without Liquid %#', (input) => {
+        expect(extractFrontMatter(input)).toEqual([{}, input]);
+        const {html} = transform(input).result;
+
+        expect(html).toContain('<hr');
+        expect(html).toBe(transform(input, {disableLiquid: true}).result.html);
+    });
+
+    it('keeps the first thematic break after empty front matter', () => {
+        const body = '---\n**Results**\n---\n';
+
+        expect(transform('---\n---\n\n' + body).result.html).toBe(
+            transform(body, {disableLiquid: true}).result.html,
+        );
+    });
+
+    it('still rejects invalid YAML values', () => {
+        expect(() => transform('---\ntitle: [broken\n---\nBody')).toThrow();
+    });
+});
 
 describe('front matter extract/emplace utility function pair', () => {
     it.each([
