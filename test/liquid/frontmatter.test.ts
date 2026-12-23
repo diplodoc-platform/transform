@@ -4,6 +4,48 @@ import transform from '../../src/transform';
 import {composeFrontMatter, extractFrontMatter} from '../../src/transform/frontmatter';
 import liquidDocument from '../../src/transform/liquid';
 
+describe('front matter delimiters', () => {
+    it.each([
+        ['---\ntitle: Results\n---some text', '---some text'],
+        ['---\ntitle: Results\n--- more\nBody', '--- more'],
+        ['\uFEFF---\r\ntitle: Results\r\n----suffix\r\nBody', '----suffix'],
+        ['---title: Results\n---\nBody', '---title: Results'],
+    ])('keeps content when a delimiter is not a standalone line %#', (input, text) => {
+        expect(extractFrontMatter(input)).toEqual([{}, input]);
+        for (const options of [{}, {disableLiquid: true}, {isLiquided: true}]) {
+            const {result} = transform(input, options);
+            expect(result.meta).toEqual({});
+            expect(result.html).toContain(text);
+            expect(result.html).toContain('Results');
+        }
+    });
+
+    it('continues past a YAML key starting with dashes to the actual closing line', () => {
+        const input = '---\ntitle: Results\n---key: value\n---\nBody';
+        const meta = {title: 'Results', '---key': 'value'};
+        expect(extractFrontMatter(input)).toEqual([meta, 'Body']);
+        expect(transform(input).result.meta).toEqual(meta);
+    });
+
+    it('matches Liquid delimiters with longer lines, spaces and CRLF', () => {
+        const input = '----  \r\ntitle: Results\r\n-----  \r\nBody';
+        expect(extractFrontMatter(input)).toEqual([{title: 'Results'}, 'Body']);
+        expect(transform(input).result.html).toBe('<p>Body</p>\n');
+    });
+
+    it('preserves indented dashes inside a YAML block scalar during extraction', () => {
+        const input = '---\ntitle: |\n  fragment\n  ---\n  continued\n---\nBody';
+        expect(extractFrontMatter(input)).toEqual([{title: 'fragment\n---\ncontinued\n'}, 'Body']);
+    });
+
+    it('preserves whitespace-padded access metadata in preprocessed documents', () => {
+        const input = '\uFEFF \t--- \r\nrestricted-access: team\r\n ---\t\r\nBody';
+        const {result} = transform(input, {isLiquided: true});
+        expect(result.meta).toEqual({'restricted-access': 'team'});
+        expect(result.html).toBe('<p>Body</p>\n');
+    });
+});
+
 describe('Markdown between thematic breaks', () => {
     it.each([{}, {disableLiquid: true}, {isLiquided: true}])(
         'reports likely broken metadata once per document %#',
