@@ -35,23 +35,10 @@ const escapeLiquid = (content: string): string =>
 const unescapeLiquid = (escapedContent: string): string =>
     escapedContent.replace(/\(\({{/g, '{{').replace(/}}\)\)/g, '}}');
 
-const matchMetadata = (fileContent: string) => {
-    if (!fileContent.startsWith(SEP)) {
-        return null;
-    }
-
-    const closeStart = fileContent.indexOf('\n' + SEP, SEP.length);
-    const closeEnd = fileContent.indexOf('\n', closeStart + 1);
-
-    if (closeStart === -1) {
-        return null;
-    }
-
-    return [
-        fileContent.slice(SEP.length, closeStart).trim(),
-        closeEnd === -1 ? '' : fileContent.slice(closeEnd + 1),
-    ];
-};
+// Keep the raw header boundary in sync with @diplodoc/liquid. Adjacent delimiters
+// close an empty header before any thematic break in the body.
+const EMPTY_FRONT_MATTER = /^-{3,} *\r?\n-{3,}(?: *\r?\n|$)/;
+const FRONT_MATTER = /^-{3,} *\r?\n([\s\S]*?)\r?\n-{3,}(?: *\r?\n|$)/;
 
 const duplicateKeysCompatibleLoad = (
     yaml: string,
@@ -91,13 +78,13 @@ export const extractFrontMatter = (
     logger: LogConsumer = defaultLog,
     deprecationWarnings = true,
 ): [FrontMatter, string] => {
-    const matches = matchMetadata(stripLeadingBom(fileContent));
-
-    if (!matches) {
+    const source = stripLeadingBom(fileContent);
+    const match = EMPTY_FRONT_MATTER.exec(source) ?? FRONT_MATTER.exec(source);
+    if (!match) {
         return [{}, fileContent];
     }
 
-    const [metadata, strippedContent] = matches;
+    const [prefix, metadata = ''] = match;
     const data = parseMetadata(escapeLiquid(metadata), (yaml) =>
         duplicateKeysCompatibleLoad(yaml, filePath, logger, deprecationWarnings),
     );
@@ -107,7 +94,7 @@ export const extractFrontMatter = (
 
     return [
         cloneDeepWith(data, (v) => (typeof v === 'string' ? unescapeLiquid(v) : undefined)),
-        strippedContent,
+        source.slice(prefix.length),
     ];
 };
 
