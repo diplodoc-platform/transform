@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.0.5](https://github.com/diplodoc-platform/transform/compare/v5.0.4...v5.0.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontmatter:** preserve emphasized Markdown between thematic breaks ([5954134](https://github.com/diplodoc-platform/transform/commit/595413458c29054b10e53e72ce94292eeef2d169))
+* **frontmatter:** recognize YAML mappings independently of Markdown syntax ([c815eb3](https://github.com/diplodoc-platform/transform/commit/c815eb392383ea01293b1c2f04456e7f9cafae9e))
+* **frontmatter:** report likely YAML errors at info level ([03e40dc](https://github.com/diplodoc-platform/transform/commit/03e40dc80fb7acad432e17a9199ca93ee16ab211))
+* **frontmatter:** require standalone delimiters in bundled Liquid ([d09a317](https://github.com/diplodoc-platform/transform/commit/d09a317c6af1e2a9b0ac4a6e6ac7c5e5ed4c7764))
+
 ## [5.0.4](https://github.com/diplodoc-platform/transform/compare/v5.0.3...v5.0.4) (2026-12-21)
 
 
