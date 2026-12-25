@@ -291,25 +291,16 @@ export const imageWithSize = (
             }
 
             if (opts?.enableInlineStyling) {
-                let style: string | undefined = '';
+                const cssWidth = toCssSize(width);
+                const cssHeight = toCssSize(height);
+                let style = cssWidth ? `width: ${cssWidth};` : '';
 
-                const widthWithPercent = width.includes('%');
-                const heightWithPercent = height.includes('%');
-
-                if (width !== '') {
-                    const widthString = widthWithPercent ? width : `${width}px`;
-                    style += `width: ${widthString};`;
-                }
-
-                if (height !== '') {
-                    if (width !== '' && !heightWithPercent && !widthWithPercent) {
-                        style += `aspect-ratio: ${width} / ${height};height: auto;`;
-                        state.env.additionalOptionsCssWhiteList ??= {};
-                        state.env.additionalOptionsCssWhiteList['aspect-ratio'] = true;
-                    } else {
-                        const heightString = heightWithPercent ? height : `${height}px`;
-                        style += `height: ${heightString};`;
-                    }
+                if (cssWidth && cssHeight && Number(width) > 0 && Number(height) > 0) {
+                    style += `aspect-ratio: ${width} / ${height};height: auto;`;
+                    state.env.additionalOptionsCssWhiteList ??= {};
+                    state.env.additionalOptionsCssWhiteList['aspect-ratio'] = true;
+                } else if (cssHeight) {
+                    style += `height: ${cssHeight};`;
                 }
 
                 if (style) {
@@ -323,6 +314,19 @@ export const imageWithSize = (
         return true;
     };
 };
+
+function toCssSize(value: string): string {
+    // Keep existing percentage expressions, including calc(100% - 1rem).
+    if (value.includes('%')) {
+        return value;
+    }
+
+    const size = /^\+?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?([a-z]+)?$/i.exec(value);
+    if (!size) {
+        return '';
+    }
+    return size[1] ? value : `${value}px`;
+}
 
 type ParsedAttrs = {
     width: string;
