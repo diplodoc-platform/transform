@@ -101,8 +101,19 @@ describe('Images plugin', () => {
         const html = transformYfm('![test](./test-title.svg){title="My SVG Title" inline=true}');
 
         expect(html).toContain('<title>My SVG Title</title>');
+        expect(html).toContain('role="img"');
         expect(html).toContain('<svg');
 
+        unlinkSync(imagePath);
+    });
+
+    test('should not duplicate the role of an inline SVG when it already exists', () => {
+        const imagePath = resolve(dirname(mocksPath), 'test-existing-role.svg');
+        const svgContent = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><circle cx="50" cy="50" r="40" fill="red" /></svg>';
+        writeFileSync(imagePath, svgContent);
+        const html = transformYfm('![test](./test-existing-role.svg){inline=true}');
+        expect(html.match(/role="img"/g)).toHaveLength(1);
+        expect(html).toContain('<title>test</title>');
         unlinkSync(imagePath);
     });
 
@@ -119,6 +130,7 @@ describe('Images plugin', () => {
 
         expect(html).toContain('<title>Existing Title</title>');
         expect(html).not.toContain('<title>New Title</title>');
+        expect(html).toContain('role="img"');
 
         unlinkSync(imagePath);
     });
@@ -130,9 +142,10 @@ describe('Images plugin', () => {
 
         writeFileSync(imagePath, svgContent);
 
-        const html = transformYfm('![test](./test-no-title.svg){inline=true}');
+        const html = transformYfm('![](./test-no-title.svg){inline=true}');
 
         expect(html).not.toContain('<title>');
+        expect(html).not.toContain('role="img"');
 
         unlinkSync(imagePath);
     });
@@ -147,12 +160,13 @@ describe('Images plugin', () => {
         const html = transformYfm('![test](./test-md-title.svg "My SVG Title"){inline=true}');
 
         expect(html).toContain('<title>My SVG Title</title>');
+        expect(html).toContain('role="img"');
         expect(html).toContain('<svg');
 
         unlinkSync(imagePath);
     });
 
-    test('should not add title tag to inline SVG when only alt text is provided', () => {
+    test('should use alt text as the title of an inline SVG when no title is provided', () => {
         const imagePath = resolve(dirname(mocksPath), 'test-alt-only.svg');
         const svgContent =
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="red" /></svg>';
@@ -161,7 +175,8 @@ describe('Images plugin', () => {
 
         const html = transformYfm('![My SVG Title](./test-alt-only.svg){inline=true}');
 
-        expect(html).not.toContain('<title>');
+        expect(html).toContain('<title>My SVG Title</title>');
+        expect(html).toContain('role="img"');
 
         unlinkSync(imagePath);
     });
@@ -280,7 +295,7 @@ describe('Images plugin', () => {
             {allowHTML: true, needToSanitizeHtml: false},
         );
 
-        expect(result.html).toBe('<p><svg width="100"><circle/></svg> — description</p>\n');
+        expect(result.html).toBe('<p><svg width="100" role="img"><title>SVG</title><circle/></svg> — description</p>\n');
         expect(result.html).not.toContain('diplodoc:svg');
     });
 
@@ -291,8 +306,22 @@ describe('Images plugin', () => {
         );
 
         expect(result.html).toBe(
-            '<p><svg width="100"><circle/></svg> — <a href="../link.md">link</a></p>\n',
+            '<p><svg width="100" role="img"><title>SVG</title><circle/></svg> — <a href="../link.md">link</a></p>\n',
         );
+        expect(result.html).not.toContain('diplodoc:svg');
+    });
+
+            test('should not duplicate the role of an already inlined SVG', () => {
+        const {result} = transform('<!-- diplodoc:svg ![Alt](image.svg) --><svg role="img"><circle/></svg>', {allowHTML: true, needToSanitizeHtml: false});
+        expect(result.html).toContain('<svg role="img"><title>Alt</title><circle/></svg>');
+        expect(result.html.match(/role="img"/g)).toHaveLength(1);
+        expect(result.html).not.toContain('diplodoc:svg');
+    });
+
+    test('should not duplicate the title of an already inlined SVG', () => {
+        const {result} = transform('<!-- diplodoc:svg ![Alt](image.svg) --><svg><title>Icon</title></svg>', {allowHTML: true, needToSanitizeHtml: false});
+        expect(result.html).toContain('<svg role="img"><title>Icon</title></svg>');
+        expect(result.html.match(/<title>/g)).toHaveLength(1);
         expect(result.html).not.toContain('diplodoc:svg');
     });
 
@@ -311,10 +340,10 @@ describe('Images plugin', () => {
         });
 
         expect(result.html).toContain(
-            '<strong class="photo"><svg width="24"><circle/></svg> <i class="yfm yfm-term_title" term-key=":conference"',
+            '<strong class="photo"><svg role="img" width="24"><title>i</title><circle/></svg> <i class="yfm yfm-term_title" term-key=":conference"',
         );
         expect(result.html).toContain(
-            '<strong class="photo"><svg width="24"><circle/></svg> <i class="yfm yfm-term_title" term-key=":meetup"',
+            '<strong class="photo"><svg role="img" width="24"><title>i</title><circle/></svg> <i class="yfm yfm-term_title" term-key=":meetup"',
         );
         expect(result.html).not.toContain('[конференциях](*conference)');
         expect(result.html).not.toContain('[митапах](*meetup)');
@@ -367,7 +396,7 @@ describe('Images plugin', () => {
             needTitle: true,
         });
 
-        expect(result.title).toBe('Title <svg><circle/></svg>');
+        expect(result.title).toBe('Title <svg role="img"><title>SVG</title><circle/></svg>');
         expect(JSON.stringify(result.headings)).not.toContain('diplodoc:svg');
         expect(result.html).not.toContain('diplodoc:svg');
     });
